@@ -8,18 +8,15 @@ package database
 import (
 	"context"
 	"time"
-
-	"github.com/google/uuid"
 )
 
 const createUser = `-- name: CreateUser :one
-insert into users (id, username, password, role, created_at, updated_at)
-values ($1, $2, $3, $4, $5, $6)
+insert into users (username, password, role, created_at, updated_at)
+values ($1, $2, $3, $4, $5)
 returning id, username, password, role, created_at, updated_at
 `
 
 type CreateUserParams struct {
-	ID        uuid.UUID
 	Username  string
 	Password  string
 	Role      string
@@ -29,7 +26,6 @@ type CreateUserParams struct {
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
 	row := q.db.QueryRowContext(ctx, createUser,
-		arg.ID,
 		arg.Username,
 		arg.Password,
 		arg.Role,
@@ -54,7 +50,7 @@ from users
 `
 
 type GetAllUsersRow struct {
-	ID        uuid.UUID
+	ID        int32
 	Username  string
 	Role      string
 	CreatedAt time.Time
@@ -93,10 +89,11 @@ func (q *Queries) GetAllUsers(ctx context.Context) ([]GetAllUsersRow, error) {
 const getUserById = `-- name: GetUserById :one
 select id, username, password, role, created_at, updated_at
 from users
+where id = $1
 `
 
-func (q *Queries) GetUserById(ctx context.Context) (User, error) {
-	row := q.db.QueryRowContext(ctx, getUserById)
+func (q *Queries) GetUserById(ctx context.Context, id int32) (User, error) {
+	row := q.db.QueryRowContext(ctx, getUserById, id)
 	var i User
 	err := row.Scan(
 		&i.ID,

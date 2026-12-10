@@ -5,13 +5,13 @@ import (
 	"os"
 
 	"github.com/benianus/gymus-go/internal/database"
-	"github.com/go-playground/validator/v10"
 	"github.com/joho/godotenv"
 )
 
 type ApiConfig struct {
-	database.Queries
-	EnvironemntVariables
+	Db      *sql.DB
+	Queries database.Queries
+	EnvVar  EnvironemntVariables
 }
 
 type EnvironemntVariables struct {
@@ -21,11 +21,10 @@ type EnvironemntVariables struct {
 	SecretKey string
 	Issuer    string
 	Audience  string
-	Validate  *validator.Validate
 }
 
 func (cfg *ApiConfig) LoadEnvVariables() error {
-	if err := godotenv.Load("../.env"); err != nil {
+	if err := godotenv.Load("./.env"); err != nil {
 		return err
 	}
 
@@ -36,24 +35,26 @@ func (cfg *ApiConfig) LoadEnvVariables() error {
 	issuer := os.Getenv("ISSUER")
 	audience := os.Getenv("AUDIENCE")
 
-	cfg.Port = port
-	cfg.DbUrl = dbUrl
-	cfg.SecretKey = secretKey
-	cfg.Platform = platform
-	cfg.Issuer = issuer
-	cfg.Audience = audience
+	cfg.EnvVar.Port = port
+	cfg.EnvVar.DbUrl = dbUrl
+	cfg.EnvVar.SecretKey = secretKey
+	cfg.EnvVar.Platform = platform
+	cfg.EnvVar.Issuer = issuer
+	cfg.EnvVar.Audience = audience
 
 	return nil
 }
 
 func (cfg *ApiConfig) LoadDatabase() (*sql.DB, error) {
-	db, err := sql.Open("pgx", cfg.DbUrl)
+	db, err := sql.Open("pgx", cfg.EnvVar.DbUrl)
 
 	if err != nil {
 		return nil, err
 	}
+
 	dbQueries := database.New(db)
 
+	cfg.Db = db
 	cfg.Queries = *dbQueries
 
 	return db, nil

@@ -7,74 +7,75 @@ package database
 import (
 	"database/sql"
 	"time"
-
-	"github.com/google/uuid"
 )
 
 type Member struct {
-	ID          uuid.UUID
+	ID          int32
 	FirstName   string
 	LastName    string
 	Birthdate   time.Time
 	Email       string
 	PhoneNumber string
 	Address     string
-	CreatedBy   uuid.UUID
+	CreatedBy   int32
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 }
 
 type MemberAttendance struct {
-	ID        uuid.UUID
-	MemberID  uuid.UUID
-	CreatedBy uuid.UUID
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID          int32
+	CheckedDate time.Time
+	MemberID    int32
+	CreatedBy   int32
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }
 
 type MemberDocument struct {
-	ID                    uuid.UUID
+	ID                    int32
 	BirthCertificate      string
 	MedicalCertificate    string
 	PersonalPhoto         string
 	ParentalAuthorization sql.NullString
-	MemberID              uuid.UUID
-	AddedBy               uuid.UUID
+	MemberID              int32
+	AddedBy               int32
 	CreatedAt             time.Time
 	UpdatedAt             time.Time
 }
 
 type MembersCard struct {
-	ID           uuid.UUID
-	MemberID     uuid.UUID
-	MembershipID uuid.UUID
-	CreatedBy    uuid.UUID
+	ID           int32
+	JoinDate     time.Time
+	MemberID     int32
+	MembershipID int32
+	CreatedBy    int32
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
 }
 
 type Membership struct {
-	ID               uuid.UUID
-	MemberID         uuid.UUID
-	StartDate        sql.NullTime
-	EndDate          sql.NullTime
-	MembershipTypeID uuid.UUID
-	CreatedBy        uuid.UUID
+	ID               int32
+	MemberID         int32
+	StartDate        time.Time
+	EndDate          time.Time
+	MembershipTypeID int32
+	CreatedBy        int32
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 }
 
 type MembershipRenewal struct {
-	ID           uuid.UUID
-	MemberID     uuid.UUID
-	MembershipID uuid.UUID
-	CreatedBy    uuid.UUID
+	ID           int32
+	RenewedDate  time.Time
+	MemberID     int32
+	MembershipID int32
+	CreatedBy    int32
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
 }
 
 type MembershipType struct {
-	ID        uuid.UUID
+	ID        int32
 	Name      string
 	Price     string
 	CreatedAt time.Time
@@ -82,13 +83,13 @@ type MembershipType struct {
 }
 
 type Product struct {
-	ID                 uuid.UUID
+	ID                 int32
 	ProductName        string
 	ProductDescription string
 	ProductImage       string
 	Quantity           int32
 	Price              string
-	AddedBy            uuid.UUID
+	AddedBy            int32
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 }
@@ -97,32 +98,32 @@ type RefreshToken struct {
 	Token     string
 	CreatedAt time.Time
 	UpdatedAt time.Time
-	UserID    uuid.UUID
+	UserID    int32
 	ExpiresAt sql.NullTime
 	RevokedAt sql.NullTime
 }
 
 type Sale struct {
-	ID         uuid.UUID
-	ProductID  uuid.UUID
+	ID         int32
+	ProductID  int32
 	Quantity   int32
 	TotalPrice string
-	MadeBy     uuid.UUID
+	MadeBy     int32
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
 }
 
 type Session struct {
-	ID            uuid.UUID
+	ID            int32
 	FullName      string
-	SessionTypeID uuid.UUID
-	CreatedBy     uuid.UUID
+	SessionTypeID int32
+	CreatedBy     int32
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 }
 
 type SessionType struct {
-	ID        uuid.UUID
+	ID        int32
 	Name      string
 	Price     string
 	CreatedAt time.Time
@@ -130,7 +131,7 @@ type SessionType struct {
 }
 
 type User struct {
-	ID        uuid.UUID
+	ID        int32
 	Username  string
 	Password  string
 	Role      string

@@ -5,12 +5,12 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/alexedwards/argon2id"
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/google/uuid"
 )
 
 // hash password
@@ -24,12 +24,12 @@ func CheckPasswordHash(password, hash string) (bool, error) {
 }
 
 // make jwt
-func MakeJwt(userId uuid.UUID, tokenSecret string, expiresAt time.Duration) (string, error) {
+func MakeJwt(userId int, tokenSecret string, expiresAt time.Duration) (string, error) {
 	jwtToken := jwt.NewWithClaims(
 		jwt.SigningMethodHS256,
 		jwt.RegisteredClaims{
 			Issuer:    "gymus",
-			Subject:   userId.String(),
+			Subject:   strconv.Itoa(userId),
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(expiresAt)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 		},
@@ -39,20 +39,24 @@ func MakeJwt(userId uuid.UUID, tokenSecret string, expiresAt time.Duration) (str
 }
 
 // validate jwt
-func ValidateJwt(tokenString string, tokenSecret string) (uuid.UUID, error) {
+func ValidateJwt(tokenString string, tokenSecret string) (*int, error) {
 	token, err := jwt.ParseWithClaims(tokenString, &jwt.RegisteredClaims{}, func(t *jwt.Token) (any, error) {
 		return []byte(tokenSecret), nil
 	})
 	if err != nil {
-		return uuid.UUID{}, err
+		return nil, err
 	}
 
-	userId, err := token.Claims.GetSubject()
+	subject, err := token.Claims.GetSubject()
 	if err != nil {
-		return uuid.UUID{}, err
+		return nil, err
 	}
 
-	return uuid.MustParse(userId), nil
+	userId, err := strconv.Atoi(subject)
+	if err != nil {
+		return nil, err
+	}
+	return &userId, nil
 }
 
 // get Bearer Token
@@ -62,8 +66,9 @@ func GetBearerToken(header *http.Header) (string, error) {
 		return "", fmt.Errorf("invalid token!")
 	}
 
-	bearer := strings.Split(authHeader, " ")[0]
-	token := strings.Split(authHeader, " ")[1]
+	bearerTokenString := strings.Split(authHeader, " ")
+	bearer := bearerTokenString[0]
+	token := bearerTokenString[1]
 
 	if len(bearer) == 0 && strings.ToLower(bearer) != "bearer" {
 		return "", fmt.Errorf("invalid token!")

@@ -9,8 +9,6 @@ import (
 	"context"
 	"database/sql"
 	"time"
-
-	"github.com/google/uuid"
 )
 
 const getRefreshTokenByName = `-- name: GetRefreshTokenByName :one
@@ -23,7 +21,7 @@ type GetRefreshTokenByNameRow struct {
 	Token     string
 	CreatedAt time.Time
 	UpdatedAt time.Time
-	UserID    uuid.UUID
+	UserID    int32
 	RevokedAt sql.NullTime
 	ExpiresAt sql.NullTime
 }
@@ -52,12 +50,12 @@ type GetRefreshTokenByUserIdRow struct {
 	Token     string
 	CreatedAt time.Time
 	UpdatedAt time.Time
-	UserID    uuid.UUID
+	UserID    int32
 	RevokedAt sql.NullTime
 	ExpiresAt sql.NullTime
 }
 
-func (q *Queries) GetRefreshTokenByUserId(ctx context.Context, userID uuid.UUID) (GetRefreshTokenByUserIdRow, error) {
+func (q *Queries) GetRefreshTokenByUserId(ctx context.Context, userID int32) (GetRefreshTokenByUserIdRow, error) {
 	row := q.db.QueryRowContext(ctx, getRefreshTokenByUserId, userID)
 	var i GetRefreshTokenByUserIdRow
 	err := row.Scan(
@@ -91,7 +89,7 @@ type SaveRefreshTokenParams struct {
 	Token     string
 	CreatedAt time.Time
 	UpdatedAt time.Time
-	UserID    uuid.UUID
+	UserID    int32
 	RevokedAt sql.NullTime
 	ExpiresAt sql.NullTime
 }

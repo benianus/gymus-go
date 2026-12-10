@@ -1,9 +1,9 @@
 -- +goose Up
 create table session_types
 (
-    id         UUID primary key,
+    id         integer primary key generated always as identity ,
     name       varchar(100) not null,
-    price      numeric      not null,
+    price      numeric      not null check (price > 0),
     created_at timestamp not null default current_timestamp,
     updated_at timestamp not null default current_timestamp
 );

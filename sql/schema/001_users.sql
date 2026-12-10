@@ -1,7 +1,7 @@
 -- +goose Up
 create table users
 (
-    id         UUID          primary key,
+    id         int          primary key generated always as identity,
     username   varchar(255) not null unique,
     password   text not null,
     role       varchar(50)  not null default 'OWNER',

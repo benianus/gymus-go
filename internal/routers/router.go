@@ -4,42 +4,46 @@ import (
 	"net/http"
 
 	"github.com/benianus/gymus-go/internal/config"
-	"github.com/benianus/gymus-go/internal/handlers"
-	"github.com/benianus/gymus-go/internal/services"
+	"github.com/benianus/gymus-go/internal/features/memberships"
+	"github.com/benianus/gymus-go/internal/features/reports"
+	"github.com/benianus/gymus-go/internal/features/sessions"
+	"github.com/benianus/gymus-go/internal/features/store"
+	"github.com/benianus/gymus-go/internal/features/users"
+	"github.com/go-playground/validator/v10"
 )
 
-func Router(cfg *config.ApiConfig, mux *http.ServeMux) {
-	authService := services.NewAuthService(cfg)
-	authHandler := handlers.NewAuthHandler(authService)
-	authRouter := NewAuthRouter(authHandler)
+func Router(cfg *config.ApiConfig, mux *http.ServeMux, validate *validator.Validate) {
+	userService := users.NewAuthService(cfg)
+	userHandler := users.NewAuthHandler(userService, validate)
+	userRouter := users.NewAuthRouter(userHandler)
 
-	authRouter.Router(mux)
+	userRouter.Router(mux)
 
 	// Memberships
-	mebershipService := services.NewMembershipService(cfg)
-	membershipHandler := handlers.NewMembershipHandler(mebershipService)
-	membershipRouter := NewMembershipRouter(membershipHandler)
+	mebershipService := memberships.NewMembershipService(cfg)
+	membershipHandler := memberships.NewMembershipHandler(mebershipService, validate)
+	membershipRouter := memberships.NewMembershipRouter(membershipHandler)
 
 	membershipRouter.Router(mux)
 
 	// sessions
-	sessionService := services.NewSessionService(cfg)
-	sessionHandler := handlers.NewSessionHandler(sessionService)
-	sessionRouter := NewSessionRouter(sessionHandler)
+	sessionService := sessions.NewSessionService(cfg)
+	sessionHandler := sessions.NewSessionHandler(sessionService, validate)
+	sessionRouter := sessions.NewSessionRouter(sessionHandler)
 
 	sessionRouter.Router(mux)
 
 	// store
-	storeService := services.NewStoreService(cfg)
-	storeHandler := handlers.NewStoreHandler(storeService)
-	storeRouter := NewStoreRouter(storeHandler)
+	storeService := store.NewStoreService(cfg)
+	storeHandler := store.NewStoreHandler(storeService, validate)
+	storeRouter := store.NewStoreRouter(storeHandler)
 
 	storeRouter.Route(mux)
 
 	// reports
-	reportService := services.NewReportService(cfg)
-	reportHandler := handlers.NewReportHandler(reportService)
-	reportRouter := NewReportsRouter(reportHandler)
+	reportService := reports.NewReportService(cfg)
+	reportHandler := reports.NewReportHandler(reportService, validate)
+	reportRouter := reports.NewReportsRouter(reportHandler)
 
 	reportRouter.Router(mux)
 }

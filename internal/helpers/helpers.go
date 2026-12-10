@@ -4,7 +4,10 @@ import (
 	"encoding/json/v2"
 	"log"
 	"net/http"
+	"net/url"
+	"strconv"
 
+	"github.com/benianus/gymus-go/internal/auth"
 	"github.com/benianus/gymus-go/internal/dtos"
 )
 
@@ -31,4 +34,35 @@ func ResponseWithError[T any](w http.ResponseWriter, code int, msg dtos.ErrorRes
 		log.Println(err)
 		return
 	}
+}
+
+func GetActiveUserId(r *http.Header, secretKey string) (*int, error) {
+	token, err := auth.GetBearerToken(r)
+	if err != nil {
+		log.Println(err)
+		return nil, err
+	}
+
+	userId, err := auth.ValidateJwt(token, secretKey)
+	if err != nil {
+		log.Println(err)
+		return nil, err
+	}
+
+	return userId, nil
+}
+
+func PageRequest(values url.Values) (int, int, error) {
+	page, err := strconv.Atoi(values.Get("page"))
+	if err != nil {
+		return 0, 0, err
+	}
+
+	pageSize, err := strconv.Atoi(values.Get("pageSize"))
+	if err != nil {
+		return 0, 0, err
+	}
+
+	offset := (page - 1) * pageSize
+	return pageSize, offset, nil
 }
