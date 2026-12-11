@@ -170,7 +170,7 @@ func (h *MembershipHandler) GetRecentChecksInMembers(
 	for _, member := range members {
 		membersDto = append(membersDto, ToRecentChecksInResponseDto(member))
 	}
-
+	
 	// return response
 	helpers.ResponseWithJson(w, http.StatusOK, membersDto)
 }
