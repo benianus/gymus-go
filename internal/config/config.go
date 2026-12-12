@@ -21,6 +21,7 @@ type EnvironemntVariables struct {
 	SecretKey string
 	Issuer    string
 	Audience  string
+	UploadDir string
 }
 
 func (cfg *ApiConfig) LoadEnvVariables() error {
@@ -34,6 +35,7 @@ func (cfg *ApiConfig) LoadEnvVariables() error {
 	secretKey := os.Getenv("SECRET_KEY")
 	issuer := os.Getenv("ISSUER")
 	audience := os.Getenv("AUDIENCE")
+	uploadDir := os.Getenv("UPLOAD_DIR")
 
 	cfg.EnvVar.Port = port
 	cfg.EnvVar.DbUrl = dbUrl
@@ -41,7 +43,8 @@ func (cfg *ApiConfig) LoadEnvVariables() error {
 	cfg.EnvVar.Platform = platform
 	cfg.EnvVar.Issuer = issuer
 	cfg.EnvVar.Audience = audience
-
+	cfg.EnvVar.UploadDir = uploadDir
+	
 	return nil
 }
 

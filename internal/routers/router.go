@@ -9,6 +9,7 @@ import (
 	"github.com/benianus/gymus-go/internal/features/sessions"
 	"github.com/benianus/gymus-go/internal/features/store"
 	"github.com/benianus/gymus-go/internal/features/users"
+	"github.com/benianus/gymus-go/internal/helpers"
 	"github.com/go-playground/validator/v10"
 )
 
@@ -46,4 +47,8 @@ func Router(cfg *config.ApiConfig, mux *http.ServeMux, validate *validator.Valid
 	reportRouter := reports.NewReportsRouter(reportHandler)
 
 	reportRouter.Router(mux)
+
+	mux.HandleFunc("POST /api/files/upload", helpers.UploadFileHandler)
+	mux.HandleFunc("GET /api/files/download/{filename}", helpers.DownloadFileHandler)
+	mux.HandleFunc("DELETE /api/files/{filename}", helpers.DeleteFileHandler)
 }

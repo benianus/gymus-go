@@ -6,7 +6,7 @@ import (
 	"github.com/benianus/gymus-go/internal/database"
 )
 
-func ToResponseDto(member database.GetAllMembersRow) MemberResponseDto {
+func ToMemberResponseDto(member database.GetAllMembersRow) MemberResponseDto {
 	return MemberResponseDto{
 		Id:            int(member.ID),
 		FirstName:     member.FirstName,

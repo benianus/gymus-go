@@ -1,6 +1,7 @@
 package memberships
 
 import (
+	"encoding/json/v2"
 	"log"
 	"net/http"
 	"strconv"
@@ -170,12 +171,43 @@ func (h *MembershipHandler) GetRecentChecksInMembers(
 	for _, member := range members {
 		membersDto = append(membersDto, ToRecentChecksInResponseDto(member))
 	}
-	
+
 	// return response
 	helpers.ResponseWithJson(w, http.StatusOK, membersDto)
 }
 
-func (h *MembershipHandler) RegisterMemberhsip(w http.ResponseWriter, r *http.Request) {}
+func (h *MembershipHandler) RegisterMemberhsip(w http.ResponseWriter, r *http.Request) {
+	// decode request
+	var reqDto RegisterMemberRequestDto
+	if err := json.UnmarshalRead(r.Body, &reqDto); err != nil {
+		log.Println(err)
+		helpers.ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
+			Message: err.Error(),
+		})
+		return
+	}
+
+	// validate request
+	if err := h.validate.Struct(reqDto); err != nil {
+		log.Println(err)
+		helpers.ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
+			Message: err.Error(),
+		})
+		return
+	}
+
+	// call service layer
+	if err := h.service.registerMemberhsip(reqDto); err != nil {
+		log.Println(err)
+		helpers.ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
+			Message: err.Error(),
+		})
+		return
+	}
+
+	// return response to the client
+	helpers.ResponseWithJson(w, http.StatusCreated, "member successfully registered!")
+}
 
 func (h *MembershipHandler) RenewMembership(w http.ResponseWriter, r *http.Request) {}
 

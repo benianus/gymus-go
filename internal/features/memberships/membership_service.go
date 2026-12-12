@@ -2,6 +2,7 @@ package memberships
 
 import (
 	"context"
+	"errors"
 
 	"github.com/benianus/gymus-go/internal/config"
 	"github.com/benianus/gymus-go/internal/database"
@@ -51,7 +52,13 @@ func (s *MembershipService) getRecentChecksInMembers(
 	return s.cfg.Queries.GetRecentChecksInMembers(ctx, int32(userId))
 }
 
-func (s *MembershipService) registerMemberhsip() {}
+func (s *MembershipService) registerMemberhsip(reqDto RegisterMemberRequestDto) error {
+	if reqDto.Age() < 18 {
+		return errors.New("age under 18, you need parental authorization")
+	}
+
+	return nil
+}
 
 func (s *MembershipService) renewMembership() {}
 

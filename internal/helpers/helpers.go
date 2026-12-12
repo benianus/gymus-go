@@ -2,6 +2,7 @@ package helpers
 
 import (
 	"encoding/json/v2"
+	"fmt"
 	"log"
 	"net/http"
 	"net/url"
@@ -21,6 +22,19 @@ func ResponseWithJson[T any](w http.ResponseWriter, code int, payload T) {
 		log.Println(err)
 		return
 	}
+}
+
+func ResponseWithImage[T any](w http.ResponseWriter, code int, payload T) {
+	w.Header().Set("Contnet-type", fmt.Sprintf("image/%v", "png"))
+	w.WriteHeader(code)
+
+	/**
+	 * encoded := base64.StdEncoding.EncodeToString(payload)
+		if err := json.MarshalWrite(w, &encoded); err != nil {
+			log.Println(err)
+			return
+		}
+	*/
 }
 
 func ResponseWithError[T any](w http.ResponseWriter, code int, msg dtos.ErrorResponseDto[T]) {
