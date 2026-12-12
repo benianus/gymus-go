@@ -43,6 +43,42 @@ products added by the gym owner.
 
 Every sale should be registered by the employee who is responsible for selling it.
 
+## Architecture:
+
+- Feature:
+  1. Handler (Controller)
+  2. Service
+  3. Repository
+
+## Tech Stack:
+
+- Programming language: Go
+- Database: PostgreSQL
+- Http Server: net/http
+- Migrations: Goose
+- Connect to Database: SQLc, database/sql, pgx/v5 (PostgreSQL Driver)
+- Validaton: validator/v10
+- File Storage: File System
+- Logging: log
+- Authentication: jwt/v5
+- Password Hashing: argon2id
+- Encoding & Decoding: json/v2
+
+## Folder structure
+
+- app
+  - internal
+    - auth
+    - config
+    - database
+    - dtos
+    - features
+    - helpers
+    - middleware
+    - routers
+  - sql
+  - uploads
+
 ## Functional Requirements:
 
 ### Users:
