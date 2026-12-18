@@ -3,7 +3,7 @@ package auth
 import (
 	"crypto/rand"
 	"encoding/hex"
-	"fmt"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -40,9 +40,13 @@ func MakeJwt(userId int, tokenSecret string, expiresAt time.Duration) (string, e
 
 // validate jwt
 func ValidateJwt(tokenString string, tokenSecret string) (*int, error) {
-	token, err := jwt.ParseWithClaims(tokenString, &jwt.RegisteredClaims{}, func(t *jwt.Token) (any, error) {
-		return []byte(tokenSecret), nil
-	})
+	token, err := jwt.ParseWithClaims(
+		tokenString,
+		&jwt.RegisteredClaims{},
+		func(t *jwt.Token) (any, error) {
+			return []byte(tokenSecret), nil
+		},
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -61,23 +65,10 @@ func ValidateJwt(tokenString string, tokenSecret string) (*int, error) {
 
 // get Bearer Token
 func GetBearerToken(header *http.Header) (string, error) {
-	authHeader := header.Get("authorization")
-	if len(authHeader) == 0 {
-		return "", fmt.Errorf("invalid token!")
+	token, ok := strings.CutPrefix(header.Get("Authorization"), "Bearer ")
+	if !ok || len(token) == 0 {
+		return "", errors.New("Invalid token!")
 	}
-
-	bearerTokenString := strings.Split(authHeader, " ")
-	bearer := bearerTokenString[0]
-	token := bearerTokenString[1]
-
-	if len(bearer) == 0 && strings.ToLower(bearer) != "bearer" {
-		return "", fmt.Errorf("invalid token!")
-	}
-
-	if len(token) == 0 {
-		return "", fmt.Errorf("invalid token!")
-	}
-
 	return token, nil
 }
 

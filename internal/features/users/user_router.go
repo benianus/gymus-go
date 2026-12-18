@@ -8,7 +8,9 @@ type AuthRouter struct {
 	handler *AuthHandler
 }
 
-func NewAuthRouter(h *AuthHandler) *AuthRouter {
+func NewAuthRouter(
+	h *AuthHandler,
+) *AuthRouter {
 	return &AuthRouter{
 		handler: h,
 	}

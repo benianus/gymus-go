@@ -1,13 +1,13 @@
 package main
 
 import (
-	"encoding/json/v2"
 	"log"
 	"net/http"
 
 	"github.com/go-playground/validator/v10"
 
 	"github.com/benianus/gymus-go/internal/config"
+	"github.com/benianus/gymus-go/internal/middleware"
 	"github.com/benianus/gymus-go/internal/routers"
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
@@ -35,18 +35,21 @@ func main() {
 		return
 	}
 	defer db.Close()
+
+	/*
+	 * configure middlewares
+	 */
+
+	mw := middleware.NewMiddleware(cfg)
+
 	/**
 	* initialize server
 	* routing & handlers
 	 */
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
-		json.MarshalWrite(w, map[string]string{"message": "Hello, World!"})
-	})
-
 	// Auth
-	routers.Router(cfg, mux, validate)
+	routers.Router(cfg, mux, validate, mw)
 	/**
 	 * initialize server
 	 */

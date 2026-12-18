@@ -65,3 +65,68 @@ from members m
 where u.id = $1
 order by ma.created_at desc
 limit 2;
+
+-- name: CreateMember :one
+insert into members (first_name, last_name, birthdate, email, phone_number, address, created_by, created_at, updated_at)
+values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+returning id;
+
+-- name: SaveMemberDocument :exec
+insert into member_documents (birth_certificate, medical_certificate, personal_photo, parental_authorization, member_id, added_by, created_at, updated_at)
+values ($1, $2, $3, $4, $5, $6, $7, $8);
+
+-- name: GetMembershipTypeByName :one
+select id
+from membership_types
+where name = $1;
+
+-- name: CreateMembership :one
+insert into memberships (member_id, start_date, end_date, membership_type_id, created_by, created_at, updated_at)
+values ($1, $2, $3, $4, $5, $6, $7)
+returning id;
+
+-- name: CreateMemberCard :exec
+insert into members_cards (join_date, member_id, membership_id, created_by, created_at, updated_at)
+values ($1, $2, $3, $4, $5, $6);
+
+-- name: RecordAttendance :one
+insert into member_attendances (checked_date, member_id, created_by, created_at, updated_at)
+values ($1, $2, $3, $4, $5)
+returning id;
+
+-- name: RenewMembership :one
+update memberships
+set start_date = $1,
+    end_date = $2
+where member_id = $3 and created_by = $4
+returning id;
+
+-- name: DeleteMember :exec
+delete from members
+where id = $1 and created_by = $2;
+
+-- name: UpdateMember :exec
+update members 
+set email = $1,
+    phone_number = $2,
+    address = $3,
+    updated_at = $4
+where id = $5 and created_by = $6;
+
+-- name: UpdateMemberDocuments :exec
+update member_documents
+set medical_certificate = $1,
+    birth_certificate = $2,
+    personal_photo = $3,
+    parental_authorization = $4,
+    updated_at = $5
+where id = $6 and added_by = $7;
+
+-- name: UpdateMembershipType :exec
+update memberships
+set membership_type_id = (select id
+                        from membership_types
+                        where name = $1),
+    updated_at = $2
+where member_id = $3
+and  created_by = $4;

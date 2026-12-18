@@ -1,8 +1,8 @@
 package memberships
 
 import (
-	"encoding/json/v2"
 	"log"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"time"
@@ -28,7 +28,7 @@ func (h *MembershipHandler) GetAllMembers(w http.ResponseWriter, r *http.Request
 	// get query parameter
 	pageSize, offset, err := helpers.PageRequest(r.URL.Query())
 	if err != nil {
-		log.Println(err)
+		slog.Error(err.Error())
 		helpers.ResponseWithError(
 			w,
 			http.StatusBadRequest,
@@ -37,22 +37,8 @@ func (h *MembershipHandler) GetAllMembers(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	// get active user id
-	userId, err := helpers.GetActiveUserId(&r.Header, h.service.cfg.EnvVar.SecretKey)
-	if err != nil {
-		log.Println(err)
-		helpers.ResponseWithError(
-			w,
-			http.StatusUnauthorized,
-			dtos.ErrorResponseDto[string]{
-				Message: err.Error(),
-			},
-		)
-		return
-	}
-
 	// call service
-	members, err := h.service.getAllMembers(pageSize, offset, *userId, r.Context())
+	members, err := h.service.getAllMembers(pageSize, offset, *h.service.cfg.UserId, r.Context())
 	if err != nil {
 		log.Println(err)
 		helpers.ResponseWithError(
@@ -177,14 +163,41 @@ func (h *MembershipHandler) GetRecentChecksInMembers(
 }
 
 func (h *MembershipHandler) RegisterMemberhsip(w http.ResponseWriter, r *http.Request) {
-	// decode request
-	var reqDto RegisterMemberRequestDto
-	if err := json.UnmarshalRead(r.Body, &reqDto); err != nil {
-		log.Println(err)
+	// Authenticate user
+	userId, err := helpers.GetActiveUserId(&r.Header, h.service.cfg.EnvVar.SecretKey)
+	if err != nil {
+		slog.Error(err.Error())
+		helpers.ResponseWithError(w, http.StatusUnauthorized, dtos.ErrorResponseDto[string]{
+			Message: err.Error(),
+		})
+		return
+	}
+
+	// parse multipart form data
+	http.MaxBytesReader(w, r.Body, helpers.MAX_BYTES)
+	if err := r.ParseMultipartForm(helpers.MAX_MEMORY); err != nil {
+		slog.Error(err.Error())
 		helpers.ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
 			Message: err.Error(),
 		})
 		return
+	}
+
+	form := r.MultipartForm
+	files := form.File
+	values := form.Value
+	reqDto := RegisterMemberRequestDto{
+		FirstName:             values["first_name"][0],
+		LastName:              values["last_name"][0],
+		Email:                 values["email"][0],
+		PhoneNumber:           values["phone_number"][0],
+		Address:               values["address"][0],
+		Birthdate:             values["birthdate"][0],
+		MembershipType:        values["membership_type"][0],
+		MedicalCertificate:    *files["medical_certificate"][0],
+		BirthCertificate:      *files["birth_certificate"][0],
+		PersonalPhoto:         *files["personal_photo"][0],
+		ParentalAuthorization: files["parental_authorization"][0],
 	}
 
 	// validate request
@@ -197,7 +210,7 @@ func (h *MembershipHandler) RegisterMemberhsip(w http.ResponseWriter, r *http.Re
 	}
 
 	// call service layer
-	if err := h.service.registerMemberhsip(reqDto); err != nil {
+	if err := h.service.registerMemberhsip(r, reqDto, *userId); err != nil {
 		log.Println(err)
 		helpers.ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
 			Message: err.Error(),
@@ -209,7 +222,32 @@ func (h *MembershipHandler) RegisterMemberhsip(w http.ResponseWriter, r *http.Re
 	helpers.ResponseWithJson(w, http.StatusCreated, "member successfully registered!")
 }
 
-func (h *MembershipHandler) RenewMembership(w http.ResponseWriter, r *http.Request) {}
+func (h *MembershipHandler) RenewMembership(w http.ResponseWriter, r *http.Request) {
+	/*
+	 * 
+	 */
+	memberId, err := strconv.Atoi(r.PathValue("memberId"))
+	if err != nil {
+		slog.Error(err.Error())
+		helpers.ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
+			Message: err.Error(),
+		})
+		return
+	}
+	
+	if memberId <= 0 {
+		slog.Error("invalid member id", "memberId", memberId)
+		helpers.ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
+			Message: err.Error(),
+		})
+		return
+	}
+
+	/*
+	 * 
+	 */
+	h.service.renewMembership(r.Context())
+}
 
 func (h *MembershipHandler) RecordAttandance(w http.ResponseWriter, r *http.Request) {}
 

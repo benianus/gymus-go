@@ -10,10 +10,16 @@ import (
 	"github.com/benianus/gymus-go/internal/features/store"
 	"github.com/benianus/gymus-go/internal/features/users"
 	"github.com/benianus/gymus-go/internal/helpers"
+	"github.com/benianus/gymus-go/internal/middleware"
 	"github.com/go-playground/validator/v10"
 )
 
-func Router(cfg *config.ApiConfig, mux *http.ServeMux, validate *validator.Validate) {
+func Router(
+	cfg *config.ApiConfig,
+	mux *http.ServeMux,
+	validate *validator.Validate,
+	mw *middleware.Middleware,
+) {
 	userService := users.NewAuthService(cfg)
 	userHandler := users.NewAuthHandler(userService, validate)
 	userRouter := users.NewAuthRouter(userHandler)
@@ -23,7 +29,7 @@ func Router(cfg *config.ApiConfig, mux *http.ServeMux, validate *validator.Valid
 	// Memberships
 	mebershipService := memberships.NewMembershipService(cfg)
 	membershipHandler := memberships.NewMembershipHandler(mebershipService, validate)
-	membershipRouter := memberships.NewMembershipRouter(membershipHandler)
+	membershipRouter := memberships.NewMembershipRouter(membershipHandler, mw)
 
 	membershipRouter.Router(mux)
 

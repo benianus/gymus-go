@@ -7,8 +7,116 @@ package database
 
 import (
 	"context"
+	"database/sql"
 	"time"
 )
+
+const createMember = `-- name: CreateMember :one
+insert into members (first_name, last_name, birthdate, email, phone_number, address, created_by, created_at, updated_at)
+values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+returning id
+`
+
+type CreateMemberParams struct {
+	FirstName   string
+	LastName    string
+	Birthdate   time.Time
+	Email       string
+	PhoneNumber string
+	Address     string
+	CreatedBy   int32
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+func (q *Queries) CreateMember(ctx context.Context, arg CreateMemberParams) (int32, error) {
+	row := q.db.QueryRowContext(ctx, createMember,
+		arg.FirstName,
+		arg.LastName,
+		arg.Birthdate,
+		arg.Email,
+		arg.PhoneNumber,
+		arg.Address,
+		arg.CreatedBy,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	var id int32
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createMemberCard = `-- name: CreateMemberCard :exec
+insert into members_cards (join_date, member_id, membership_id, created_by, created_at, updated_at)
+values ($1, $2, $3, $4, $5, $6)
+`
+
+type CreateMemberCardParams struct {
+	JoinDate     time.Time
+	MemberID     int32
+	MembershipID int32
+	CreatedBy    int32
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+func (q *Queries) CreateMemberCard(ctx context.Context, arg CreateMemberCardParams) error {
+	_, err := q.db.ExecContext(ctx, createMemberCard,
+		arg.JoinDate,
+		arg.MemberID,
+		arg.MembershipID,
+		arg.CreatedBy,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	return err
+}
+
+const createMembership = `-- name: CreateMembership :one
+insert into memberships (member_id, start_date, end_date, membership_type_id, created_by, created_at, updated_at)
+values ($1, $2, $3, $4, $5, $6, $7)
+returning id
+`
+
+type CreateMembershipParams struct {
+	MemberID         int32
+	StartDate        time.Time
+	EndDate          time.Time
+	MembershipTypeID int32
+	CreatedBy        int32
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
+func (q *Queries) CreateMembership(ctx context.Context, arg CreateMembershipParams) (int32, error) {
+	row := q.db.QueryRowContext(ctx, createMembership,
+		arg.MemberID,
+		arg.StartDate,
+		arg.EndDate,
+		arg.MembershipTypeID,
+		arg.CreatedBy,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	var id int32
+	err := row.Scan(&id)
+	return id, err
+}
+
+const deleteMember = `-- name: DeleteMember :exec
+delete from members
+where id = $1 and created_by = $2
+`
+
+type DeleteMemberParams struct {
+	ID        int32
+	CreatedBy int32
+}
+
+func (q *Queries) DeleteMember(ctx context.Context, arg DeleteMemberParams) error {
+	_, err := q.db.ExecContext(ctx, deleteMember, arg.ID, arg.CreatedBy)
+	return err
+}
 
 const getAllMembers = `-- name: GetAllMembers :many
 select
@@ -156,6 +264,19 @@ func (q *Queries) GetMemberCard(ctx context.Context, arg GetMemberCardParams) (G
 	return i, err
 }
 
+const getMembershipTypeByName = `-- name: GetMembershipTypeByName :one
+select id
+from membership_types
+where name = $1
+`
+
+func (q *Queries) GetMembershipTypeByName(ctx context.Context, name string) (int32, error) {
+	row := q.db.QueryRowContext(ctx, getMembershipTypeByName, name)
+	var id int32
+	err := row.Scan(&id)
+	return id, err
+}
+
 const getRecentChecksInMembers = `-- name: GetRecentChecksInMembers :many
 select m.id,
         m.first_name,
@@ -215,4 +336,178 @@ func (q *Queries) GetRecentChecksInMembers(ctx context.Context, id int32) ([]Get
 		return nil, err
 	}
 	return items, nil
+}
+
+const recordAttendance = `-- name: RecordAttendance :one
+insert into member_attendances (checked_date, member_id, created_by, created_at, updated_at)
+values ($1, $2, $3, $4, $5)
+returning id
+`
+
+type RecordAttendanceParams struct {
+	CheckedDate time.Time
+	MemberID    int32
+	CreatedBy   int32
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+func (q *Queries) RecordAttendance(ctx context.Context, arg RecordAttendanceParams) (int32, error) {
+	row := q.db.QueryRowContext(ctx, recordAttendance,
+		arg.CheckedDate,
+		arg.MemberID,
+		arg.CreatedBy,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	var id int32
+	err := row.Scan(&id)
+	return id, err
+}
+
+const renewMembership = `-- name: RenewMembership :one
+update memberships
+set start_date = $1,
+    end_date = $2
+where member_id = $3 and created_by = $4
+returning id
+`
+
+type RenewMembershipParams struct {
+	StartDate time.Time
+	EndDate   time.Time
+	MemberID  int32
+	CreatedBy int32
+}
+
+func (q *Queries) RenewMembership(ctx context.Context, arg RenewMembershipParams) (int32, error) {
+	row := q.db.QueryRowContext(ctx, renewMembership,
+		arg.StartDate,
+		arg.EndDate,
+		arg.MemberID,
+		arg.CreatedBy,
+	)
+	var id int32
+	err := row.Scan(&id)
+	return id, err
+}
+
+const saveMemberDocument = `-- name: SaveMemberDocument :exec
+insert into member_documents (birth_certificate, medical_certificate, personal_photo, parental_authorization, member_id, added_by, created_at, updated_at)
+values ($1, $2, $3, $4, $5, $6, $7, $8)
+`
+
+type SaveMemberDocumentParams struct {
+	BirthCertificate      string
+	MedicalCertificate    string
+	PersonalPhoto         string
+	ParentalAuthorization sql.NullString
+	MemberID              int32
+	AddedBy               int32
+	CreatedAt             time.Time
+	UpdatedAt             time.Time
+}
+
+func (q *Queries) SaveMemberDocument(ctx context.Context, arg SaveMemberDocumentParams) error {
+	_, err := q.db.ExecContext(ctx, saveMemberDocument,
+		arg.BirthCertificate,
+		arg.MedicalCertificate,
+		arg.PersonalPhoto,
+		arg.ParentalAuthorization,
+		arg.MemberID,
+		arg.AddedBy,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	return err
+}
+
+const updateMember = `-- name: UpdateMember :exec
+update members 
+set email = $1,
+    phone_number = $2,
+    address = $3,
+    updated_at = $4
+where id = $5 and created_by = $6
+`
+
+type UpdateMemberParams struct {
+	Email       string
+	PhoneNumber string
+	Address     string
+	UpdatedAt   time.Time
+	ID          int32
+	CreatedBy   int32
+}
+
+func (q *Queries) UpdateMember(ctx context.Context, arg UpdateMemberParams) error {
+	_, err := q.db.ExecContext(ctx, updateMember,
+		arg.Email,
+		arg.PhoneNumber,
+		arg.Address,
+		arg.UpdatedAt,
+		arg.ID,
+		arg.CreatedBy,
+	)
+	return err
+}
+
+const updateMemberDocuments = `-- name: UpdateMemberDocuments :exec
+update member_documents
+set medical_certificate = $1,
+    birth_certificate = $2,
+    personal_photo = $3,
+    parental_authorization = $4,
+    updated_at = $5
+where id = $6 and added_by = $7
+`
+
+type UpdateMemberDocumentsParams struct {
+	MedicalCertificate    string
+	BirthCertificate      string
+	PersonalPhoto         string
+	ParentalAuthorization sql.NullString
+	UpdatedAt             time.Time
+	ID                    int32
+	AddedBy               int32
+}
+
+func (q *Queries) UpdateMemberDocuments(ctx context.Context, arg UpdateMemberDocumentsParams) error {
+	_, err := q.db.ExecContext(ctx, updateMemberDocuments,
+		arg.MedicalCertificate,
+		arg.BirthCertificate,
+		arg.PersonalPhoto,
+		arg.ParentalAuthorization,
+		arg.UpdatedAt,
+		arg.ID,
+		arg.AddedBy,
+	)
+	return err
+}
+
+const updateMembershipType = `-- name: UpdateMembershipType :exec
+update memberships
+set membership_type_id = (select id
+                        from membership_types
+                        where name = $1),
+    updated_at = $2
+where member_id = $3
+and  created_by = $4
+`
+
+type UpdateMembershipTypeParams struct {
+	Name      string
+	UpdatedAt time.Time
+	MemberID  int32
+	CreatedBy int32
+}
+
+func (q *Queries) UpdateMembershipType(ctx context.Context, arg UpdateMembershipTypeParams) error {
+	_, err := q.db.ExecContext(ctx, updateMembershipType,
+		arg.Name,
+		arg.UpdatedAt,
+		arg.MemberID,
+		arg.CreatedBy,
+	)
+	return err
 }

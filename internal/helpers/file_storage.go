@@ -14,7 +14,7 @@ import (
 )
 
 func UploadFileHandler(w http.ResponseWriter, r *http.Request) {
-	fileName, err := UploadFile(r)
+	fileName, err := UploadFile(r, "file")
 	if err != nil {
 		log.Println(err)
 		ResponseWithError(
@@ -53,7 +53,7 @@ func DeleteFileHandler(w http.ResponseWriter, r *http.Request) {
 	ResponseWithJson(w, http.StatusOK, "file deleted successfully!")
 }
 
-func UploadFile(r *http.Request) (string, error) {
+func UploadFile(r *http.Request, key string) (string, error) {
 	/*
 	 *
 	 */
@@ -65,7 +65,7 @@ func UploadFile(r *http.Request) (string, error) {
 	/*
 	 *
 	 */
-	file, header, err := r.FormFile("file")
+	file, header, err := r.FormFile(key)
 	if err != nil {
 		log.Println(err)
 		return "", err

@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"log"
 	"time"
 
 	"github.com/benianus/gymus-go/internal/auth"
@@ -24,32 +23,36 @@ func NewAuthService(cfg *config.ApiConfig) *AuthService {
 }
 
 func (s *AuthService) login(req LoginRequestDto, ctx context.Context) (*AuthResponseDto, error) {
-	//
-	user, err := s.cfg.Queries.GetUserByUsername(ctx, req.Username)
+	queries := s.cfg.Queries
+
+	user, err := queries.GetUserByUsername(ctx, req.Username)
 	if err != nil {
-		log.Println(err)
 		return nil, err
 	}
 
 	if user.Username != req.Username {
-		log.Println("invalid credentials!")
 		return nil, errors.New("invalid credentials!")
 	}
 
 	isValid, err := auth.CheckPasswordHash(req.Password, user.Password)
 	if err != nil {
-		log.Println(err)
 		return nil, err
 	}
 
 	if !isValid {
-		log.Println("invalid credentials!")
 		return nil, errors.New("invalid credentials!")
 	}
 
 	// generate tokens
 	accessToken, err := auth.MakeJwt(int(user.ID), s.cfg.EnvVar.SecretKey, time.Hour)
+	if err != nil {
+		return nil, err
+	}
+
 	refreshToken, err := auth.MakeRefreshToken()
+	if err != nil {
+		return nil, err
+	}
 
 	// save refresh token
 	savedRefToken, err := s.cfg.Queries.SaveRefreshToken(ctx, database.SaveRefreshTokenParams{
@@ -63,6 +66,9 @@ func (s *AuthService) login(req LoginRequestDto, ctx context.Context) (*AuthResp
 			Valid: true,
 		},
 	})
+	if err != nil {
+		return nil, err
+	}
 
 	// return response to handler
 	return &AuthResponseDto{
@@ -75,14 +81,16 @@ func (s *AuthService) login(req LoginRequestDto, ctx context.Context) (*AuthResp
 }
 
 func (s *AuthService) register(registerRequestDto RegisterRequestDto, ctx context.Context) (*AuthResponseDto, error) {
+
+	queries := s.cfg.Queries
+
 	// save the password hashed
 	hasehdPassword, err := auth.HashPassword(registerRequestDto.Password)
 	if err != nil {
-		log.Println(err)
 		return nil, err
 	}
 
-	savedUser, err := s.cfg.Queries.CreateUser(ctx, database.CreateUserParams{
+	savedUser, err := queries.CreateUser(ctx, database.CreateUserParams{
 		Username:  registerRequestDto.Username,
 		Password:  hasehdPassword,
 		Role:      helpers.OWNER,
@@ -90,23 +98,20 @@ func (s *AuthService) register(registerRequestDto RegisterRequestDto, ctx contex
 		UpdatedAt: time.Now(),
 	})
 	if err != nil {
-		log.Println(err)
 		return nil, err
 	}
 
 	accessToken, err := auth.MakeJwt(int(savedUser.ID), s.cfg.EnvVar.SecretKey, time.Hour)
 	if err != nil {
-		log.Println(err)
 		return nil, err
 	}
 
 	refreshToken, err := auth.MakeRefreshToken()
 	if err != nil {
-		log.Println(err)
 		return nil, err
 	}
 
-	refToken, err := s.cfg.Queries.SaveRefreshToken(ctx, database.SaveRefreshTokenParams{
+	refToken, err := queries.SaveRefreshToken(ctx, database.SaveRefreshTokenParams{
 		Token:     refreshToken,
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
@@ -118,7 +123,6 @@ func (s *AuthService) register(registerRequestDto RegisterRequestDto, ctx contex
 		RevokedAt: sql.NullTime{},
 	})
 	if err != nil {
-		log.Println(err)
 		return nil, err
 	}
 
@@ -134,24 +138,20 @@ func (s *AuthService) register(registerRequestDto RegisterRequestDto, ctx contex
 func (s *AuthService) refresh(refreshRequestDto RefreshRequestDto, ctx context.Context) (*RefreshResponseDto, error) {
 	user, err := s.cfg.Queries.GetUserByUsername(ctx, refreshRequestDto.Username)
 	if err != nil {
-		log.Println(err)
 		return nil, err
 	}
 
 	refreshToken, err := s.cfg.Queries.GetRefreshTokenByUserId(ctx, user.ID)
 	if err != nil {
-		log.Println(err)
 		return nil, err
 	}
 
 	if refreshToken.RevokedAt.Valid || refreshToken.ExpiresAt.Time.Before(time.Now()) {
-		log.Println("invalid token!")
 		return nil, errors.New("ivalid token!")
 	}
 
 	accessToken, err := auth.MakeJwt(int(user.ID), s.cfg.EnvVar.SecretKey, time.Hour)
 	if err != nil {
-		log.Println(err)
 		return nil, err
 	}
 
@@ -164,23 +164,19 @@ func (s *AuthService) refresh(refreshRequestDto RefreshRequestDto, ctx context.C
 func (s *AuthService) logout(logoutRequestDto LogoutRequestDto, ctx context.Context) (string, error) {
 	user, err := s.cfg.Queries.GetUserByUsername(ctx, logoutRequestDto.Username)
 	if err != nil {
-		log.Println(helpers.LOGOUT_MESSAGE)
 		return helpers.LOGOUT_MESSAGE, err
 	}
 
 	refreshToken, err := s.cfg.Queries.GetRefreshTokenByUserId(ctx, user.ID)
 	if err != nil {
-		log.Println(helpers.LOGOUT_MESSAGE)
 		return helpers.LOGOUT_MESSAGE, err
 	}
 
 	if refreshToken.RevokedAt.Valid || refreshToken.ExpiresAt.Time.Before(time.Now()) {
-		log.Println(helpers.LOGOUT_MESSAGE)
 		return helpers.LOGOUT_MESSAGE, errors.New(helpers.LOGOUT_MESSAGE)
 	}
 
 	if err := s.cfg.Queries.RevokeRefreshToken(ctx, refreshToken.Token); err != nil {
-		log.Println(err)
 		return helpers.LOGOUT_MESSAGE, err
 	}
 

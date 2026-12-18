@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"time"
 
 	"github.com/benianus/gymus-go/internal/auth"
 	"github.com/benianus/gymus-go/internal/dtos"
@@ -79,4 +80,12 @@ func PageRequest(values url.Values) (int, int, error) {
 
 	offset := (page - 1) * pageSize
 	return pageSize, offset, nil
+}
+
+func ParseDate(date string) (time.Time, error) {
+	paredDate, err := time.Parse(time.DateOnly, date)
+	if err != nil {
+		return time.Time{}, err
+	}
+	return paredDate, nil
 }

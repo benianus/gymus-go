@@ -12,6 +12,7 @@ type ApiConfig struct {
 	Db      *sql.DB
 	Queries database.Queries
 	EnvVar  EnvironemntVariables
+	UserId  *int
 }
 
 type EnvironemntVariables struct {
@@ -44,7 +45,7 @@ func (cfg *ApiConfig) LoadEnvVariables() error {
 	cfg.EnvVar.Issuer = issuer
 	cfg.EnvVar.Audience = audience
 	cfg.EnvVar.UploadDir = uploadDir
-	
+
 	return nil
 }
 
