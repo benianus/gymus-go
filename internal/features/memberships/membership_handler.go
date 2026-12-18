@@ -246,7 +246,7 @@ func (h *MembershipHandler) RenewMembership(w http.ResponseWriter, r *http.Reque
 	/*
 	 * 
 	 */
-	h.service.renewMembership(r.Context())
+	//h.service.renewMembership(r.Context())
 }
 
 func (h *MembershipHandler) RecordAttandance(w http.ResponseWriter, r *http.Request) {}
