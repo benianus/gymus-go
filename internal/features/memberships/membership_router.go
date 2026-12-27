@@ -7,14 +7,17 @@ import (
 )
 
 type MembershipRouter struct {
-	handler *MembershipHandler
-	mw      *middleware.Middleware
+	h  *MembershipHandler
+	mw *middleware.Middleware
 }
 
-func NewMembershipRouter(h *MembershipHandler, mw *middleware.Middleware) *MembershipRouter {
+func NewMembershipRouter(
+	h *MembershipHandler,
+	mw *middleware.Middleware,
+) *MembershipRouter {
 	return &MembershipRouter{
-		handler: h,
-		mw:      mw,
+		h:  h,
+		mw: mw,
 	}
 }
 
@@ -22,16 +25,69 @@ func (r *MembershipRouter) Router(mux *http.ServeMux) {
 	/**
 	 * membership
 	 */
-
 	mux.Handle(
 		"GET /api/members",
-		r.mw.AuthenticationMiddleware(http.HandlerFunc(r.handler.GetAllMembers)),
+		middleware.Chain(
+			http.HandlerFunc(r.h.GetAllMembers),
+			r.mw.AuthenticationMiddleware,
+		),
 	)
-	mux.HandleFunc("GET /api/members/{memberId}", r.handler.GetMemberCard)
-	mux.HandleFunc("GET /api/members/recent-checks", r.handler.GetRecentChecksInMembers)
-	mux.HandleFunc("POST /api/members", r.handler.RegisterMemberhsip)
-	mux.HandleFunc("POST /api/members/{memberId}/renew", r.handler.RenewMembership)
-	mux.HandleFunc("POST /api/members/record/{memberId}/attendance", r.handler.RecordAttandance)
-	mux.HandleFunc("PUT /api/members/{memberId}", r.handler.UpdateMember)
-	mux.HandleFunc("DELETE /api/members/{memberId}", r.handler.DeleteMember)
+	mux.Handle(
+		"GET /api/members/{memberId}",
+		middleware.Chain(
+			http.HandlerFunc(r.h.GetMemberCard),
+			r.mw.AuthenticationMiddleware,
+		),
+	)
+	mux.Handle(
+		"GET /api/members/recent-checks",
+		middleware.Chain(
+			http.HandlerFunc(r.h.GetRecentChecksInMembers),
+			r.mw.AuthenticationMiddleware,
+		),
+	)
+	mux.Handle(
+		"POST /api/members",
+		middleware.Chain(
+			http.HandlerFunc(r.h.RegisterMembership),
+			r.mw.AuthenticationMiddleware,
+		),
+	)
+	mux.Handle(
+		"POST /api/members/{memberId}/renew",
+		middleware.Chain(
+			http.HandlerFunc(r.h.RenewMembership),
+			r.mw.AuthenticationMiddleware,
+		),
+	)
+	mux.Handle(
+		"POST /api/members/record/{memberId}/attendance",
+		middleware.Chain(
+			http.HandlerFunc(r.h.RecordAttendance),
+			r.mw.AuthenticationMiddleware,
+		),
+	)
+	mux.Handle(
+		"PUT /api/members/{memberId}",
+		middleware.Chain(
+			http.HandlerFunc(r.h.UpdateMember),
+			r.mw.AuthenticationMiddleware,
+		),
+	)
+	mux.Handle(
+		"DELETE /api/members/{memberId}",
+		middleware.Chain(
+			http.HandlerFunc(r.h.DeleteMember),
+			r.mw.AuthenticationMiddleware,
+		),
+	)
+}
+
+func Handle(
+	mux *http.ServeMux,
+	pattern string,
+	handler http.HandlerFunc,
+	middlewares ...middleware.MiddlewareFunc,
+) {
+	mux.Handle(pattern, middleware.Chain(handler, middlewares...))
 }

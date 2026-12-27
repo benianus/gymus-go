@@ -2,8 +2,9 @@ package helpers
 
 import (
 	"encoding/json/v2"
-	"fmt"
 	"log"
+	"log/slog"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -23,19 +24,6 @@ func ResponseWithJson[T any](w http.ResponseWriter, code int, payload T) {
 		log.Println(err)
 		return
 	}
-}
-
-func ResponseWithImage[T any](w http.ResponseWriter, code int, payload T) {
-	w.Header().Set("Contnet-type", fmt.Sprintf("image/%v", "png"))
-	w.WriteHeader(code)
-
-	/**
-	 * encoded := base64.StdEncoding.EncodeToString(payload)
-		if err := json.MarshalWrite(w, &encoded); err != nil {
-			log.Println(err)
-			return
-		}
-	*/
 }
 
 func ResponseWithError[T any](w http.ResponseWriter, code int, msg dtos.ErrorResponseDto[T]) {
@@ -73,7 +61,7 @@ func PageRequest(values url.Values) (int, int, error) {
 		return 0, 0, err
 	}
 
-	pageSize, err := strconv.Atoi(values.Get("pageSize"))
+	pageSize, err := strconv.Atoi(values.Get("limit"))
 	if err != nil {
 		return 0, 0, err
 	}
@@ -88,4 +76,20 @@ func ParseDate(date string) (time.Time, error) {
 		return time.Time{}, err
 	}
 	return paredDate, nil
+}
+
+func ParseMultiPartFormRequest(
+	w http.ResponseWriter,
+	r *http.Request,
+) (map[string][]*multipart.FileHeader, map[string][]string, error) {
+	http.MaxBytesReader(w, r.Body, MAX_BYTES)
+	if err := r.ParseMultipartForm(MAX_MEMORY); err != nil {
+		slog.Error(err.Error())
+		ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
+			Message: err.Error(),
+		})
+		return nil, nil, err
+	}
+
+	return r.MultipartForm.File, r.MultipartForm.Value, nil
 }

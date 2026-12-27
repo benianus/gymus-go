@@ -34,12 +34,12 @@ select  mc.id as member_card_id,
         from  member_attendances ma
         where ma.member_id = $1
         order by ma.checked_date desc
-        limit 1) as check_date,
+        limit 1)::text as checked_date,
         (select mr.renewed_date
         from membership_renewals mr
         where mr.member_id = $1
         order by mr.renewed_date desc
-        limit 1) as last_renewal
+        limit 1)::text as last_renewal
 from members m
 join members_cards mc on mc.member_id = m.id
 join memberships ms on ms.member_id = m.id
@@ -89,24 +89,22 @@ returning id;
 insert into members_cards (join_date, member_id, membership_id, created_by, created_at, updated_at)
 values ($1, $2, $3, $4, $5, $6);
 
--- name: RecordAttendance :one
+-- name: RecordAttendance :exec
 insert into member_attendances (checked_date, member_id, created_by, created_at, updated_at)
-values ($1, $2, $3, $4, $5)
-returning id;
+values ($1, $2, $3, $4, $5);
 
--- name: RenewMembership :one
+-- name: RenewMembership :exec
 update memberships
 set start_date = $1,
     end_date = $2
-where member_id = $3 and created_by = $4
-returning id;
+where member_id = $3 and created_by = $4;
 
 -- name: DeleteMember :exec
 delete from members
 where id = $1 and created_by = $2;
 
 -- name: UpdateMember :exec
-update members 
+update members
 set email = $1,
     phone_number = $2,
     address = $3,
@@ -120,7 +118,7 @@ set medical_certificate = $1,
     personal_photo = $3,
     parental_authorization = $4,
     updated_at = $5
-where id = $6 and added_by = $7;
+where member_id = $6 and added_by = $7;
 
 -- name: UpdateMembershipType :exec
 update memberships
@@ -130,3 +128,28 @@ set membership_type_id = (select id
     updated_at = $2
 where member_id = $3
 and  created_by = $4;
+
+
+-- name: GetMemberCheckDate :one
+select ma.checked_date as checked_date
+from  member_attendances ma
+where ma.member_id = $1 and ma.created_by = $2
+order by ma.checked_date desc
+limit 1;
+
+-- name: GetMemberLastRenewalDate :one
+select mr.renewed_date as last_renewal
+from membership_renewals mr
+where mr.member_id = $1 and mr.created_by = $2
+order by mr.renewed_date desc
+limit 1;
+
+-- name: GetMembershipEndDate :one
+select ms.end_date
+    from memberships ms
+    where member_id = $1 and created_by = $2;
+
+-- name: GetMemberDocumentsByMemberId :one
+select md.medical_certificate, md.birth_certificate, md.personal_photo, md.parental_authorization
+from member_documents md
+where member_id = $1 and added_by = $2;

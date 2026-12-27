@@ -42,7 +42,8 @@ func DownloadFileHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func DeleteFileHandler(w http.ResponseWriter, r *http.Request) {
-	if err := DeleteFile(r); err != nil {
+	fileName := r.PathValue("filename")
+	if err := DeleteFile(fileName); err != nil {
 		log.Println(err)
 		ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
 			Message: err.Error(),
@@ -54,14 +55,6 @@ func DeleteFileHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func UploadFile(r *http.Request, key string) (string, error) {
-	/*
-	 *
-	 */
-	if err := r.ParseMultipartForm(10 << 20); err != nil {
-		log.Println(err)
-		return "", err
-	}
-
 	/*
 	 *
 	 */
@@ -122,10 +115,55 @@ func GetFileExtension(fileName string) string {
 	return strings.Split(fileName, ".")[1]
 }
 
-func DeleteFile(r *http.Request) error {
-	fileName := r.PathValue("filename")
+func DeleteFile(fileName string) error {
 	if err := os.Remove("./uploads/" + fileName); err != nil {
 		return err
 	}
 	return nil
+}
+
+func DeleteFiles(files map[string]string) error {
+	if len(files) == 0 {
+		return nil
+	}
+	for _, value := range files {
+		if len(value) == 0 {
+			continue
+		}
+
+		if err := DeleteFile(value); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func UploadFiles(r *http.Request) (map[string]string, error) {
+	birthCertificate, err := UploadFile(r, BIRTH_CERTIFICATE)
+	if err != nil {
+		return nil, err
+	}
+
+	medicalCertificate, err := UploadFile(r, MEDICAL_CERTIFICATE)
+	if err != nil {
+		return nil, err
+	}
+
+	personalPhoto, err := UploadFile(r, PERSONAL_PHOTO)
+	if err != nil {
+		return nil, err
+	}
+
+	parentalAuthorization, err := UploadFile(r, PARENTAL_AUTHORIZATION)
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]string{
+		BIRTH_CERTIFICATE:      birthCertificate,
+		MEDICAL_CERTIFICATE:    medicalCertificate,
+		PERSONAL_PHOTO:         personalPhoto,
+		PARENTAL_AUTHORIZATION: parentalAuthorization,
+	}, nil
 }

@@ -94,3 +94,23 @@ from memberships m
 where m.created_by = $1
 and extract(month from current_date) = extract(month from m.created_at)
 and current_date < m.created_at;
+
+-- name: GetTodayRevenue :one
+with membership_today_revenue as (select coalesce(sum(mt.price), 0) as today_revenue
+                                  from memberships m
+                                           join membership_types mt on m.membership_type_id = mt.id
+                                  where current_date = cast(m.created_at as date)
+                                    and m.member_id = $1),
+     sessions_today_revenue as (select coalesce(sum(st.price), 0) as today_revenue
+                                from sessions s
+                                         join session_types st on s.session_type_id = s.id
+                                where current_date = cast(s.created_at as date)
+                                  and s.created_by = $1),
+     store_today_revenue as (select coalesce(sum(sa.total_price), 0) as today_revenue
+                             from sales sa
+                             where current_date = cast(sa.created_at as date)
+                               and sa.made_by = $1)
+select mtr.today_revenue + str.today_revenue + ptr.today_revenue
+from membership_today_revenue mtr,
+     sessions_today_revenue str,
+     store_today_revenue ptr;

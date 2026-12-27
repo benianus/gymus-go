@@ -36,26 +36,31 @@ func main() {
 	}
 	defer db.Close()
 
-	/*
-	 * configure middlewares
-	 */
-
-	mw := middleware.NewMiddleware(cfg)
-
 	/**
 	* initialize server
 	* routing & handlers
 	 */
 	mux := http.NewServeMux()
 
-	// Auth
+	/*
+	 * configure middlewares chain
+	 */
+	mw := middleware.NewMiddleware(cfg)
+	handler := middleware.Chain(
+		mux,
+		mw.LoggingMiddleware,
+	)
+
+	/*
+	 * router
+	 */
 	routers.Router(cfg, mux, validate, mw)
 	/**
 	 * initialize server
 	 */
 	server := http.Server{
 		Addr:    ":" + cfg.EnvVar.Port,
-		Handler: mux,
+		Handler: handler,
 	}
 
 	/*

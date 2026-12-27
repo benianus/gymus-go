@@ -3,6 +3,8 @@ package memberships
 import (
 	"mime/multipart"
 	"time"
+
+	"github.com/benianus/gymus-go/internal/helpers"
 )
 
 // requests
@@ -21,7 +23,7 @@ type RegisterMemberRequestDto struct {
 }
 
 func (dto *RegisterMemberRequestDto) Age() (int, error) {
-	birthdate, err := time.Parse("1994-02-11", dto.Birthdate)
+	birthdate, err := helpers.ParseDate(dto.Birthdate)
 	if err != nil {
 		return 0, err
 	}
@@ -29,15 +31,14 @@ func (dto *RegisterMemberRequestDto) Age() (int, error) {
 }
 
 type UpdateMemberRequestDto struct {
-	Email                 string          `json:"email" validate:"required,email"`
-	PhoneNumber           string          `json:"phone_number" validate:"required,max=25"`
-	Address               string          `json:"address" validate:"required"`
-	Birthdate             time.Time       `json:"birthdate" validate:"required,past_or_present"`
-	MedicalCertificate    multipart.File  `json:"medical_certificate" validate:"required"`
-	BirthCertificate      multipart.File  `json:"birth_certificate" validate:"required"`
-	PersonalPhoto         multipart.File  `json:"personal_photo" validate:"required"`
-	ParentalAuthorization *multipart.File `json:"parental_authorization"`
-	MembershipType        string          `json:"membership_type" validate:"required"`
+	Email                 string                `form:"email" validate:"required,email"`
+	PhoneNumber           string                `form:"phone_number" validate:"required,max=25"`
+	Address               string                `form:"address" validate:"required"`
+	MedicalCertificate    multipart.FileHeader  `form:"medical_certificate" validate:"required"`
+	BirthCertificate      multipart.FileHeader  `form:"birth_certificate" validate:"required"`
+	PersonalPhoto         multipart.FileHeader  `form:"personal_photo" validate:"required"`
+	ParentalAuthorization *multipart.FileHeader `form:"parental_authorization"`
+	MembershipType        string                `form:"membership_type" validate:"required"`
 }
 
 // responses
@@ -51,8 +52,8 @@ type MemberCardResponseDto struct {
 	StartDate     time.Time `json:"start_date"`
 	EndDate       time.Time `json:"end_date"`
 	PersonalPhoto string    `json:"personal_photo"`
-	CheckDate     time.Time `json:"check_date"`
-	LastRenewal   time.Time `json:"last_renewal"`
+	CheckDate     string    `json:"check_date"`
+	LastRenewal   string    `json:"last_renewal"`
 	Active        bool      `json:"active"`
 	Checked       bool      `json:"checked"`
 }

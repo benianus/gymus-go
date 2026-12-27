@@ -26,7 +26,7 @@ func NewMembershipHandler(s *MembershipService, v *validator.Validate) *Membersh
 
 func (h *MembershipHandler) GetAllMembers(w http.ResponseWriter, r *http.Request) {
 	// get query parameter
-	pageSize, offset, err := helpers.PageRequest(r.URL.Query())
+	limit, offset, err := helpers.PageRequest(r.URL.Query())
 	if err != nil {
 		slog.Error(err.Error())
 		helpers.ResponseWithError(
@@ -38,7 +38,7 @@ func (h *MembershipHandler) GetAllMembers(w http.ResponseWriter, r *http.Request
 	}
 
 	// call service
-	members, err := h.service.getAllMembers(pageSize, offset, *h.service.cfg.UserId, r.Context())
+	members, err := h.service.getAllMembers(limit, offset, *h.service.cfg.UserId, r.Context())
 	if err != nil {
 		log.Println(err)
 		helpers.ResponseWithError(
@@ -72,24 +72,10 @@ func (h *MembershipHandler) GetMemberCard(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	// authentication & get active user
-	userId, err := helpers.GetActiveUserId(&r.Header, h.service.cfg.EnvVar.SecretKey)
-	if err != nil {
-		log.Println(err)
-		helpers.ResponseWithError(
-			w,
-			http.StatusUnauthorized,
-			dtos.ErrorResponseDto[string]{
-				Message: err.Error(),
-			},
-		)
-		return
-	}
-
 	/**
 	 *  call service layer
 	 */
-	memberCard, err := h.service.getMemberCard(*userId, memberId, r.Context())
+	memberCard, err := h.service.getMemberCard(*h.service.cfg.UserId, memberId, r.Context())
 	if err != nil {
 		log.Println(err)
 		helpers.ResponseWithError(w, http.StatusNotFound, dtos.ErrorResponseDto[string]{
@@ -112,10 +98,10 @@ func (h *MembershipHandler) GetMemberCard(w http.ResponseWriter, r *http.Request
 			StartDate:     memberCard.StartDate,
 			EndDate:       memberCard.EndDate,
 			PersonalPhoto: memberCard.PersonalPhoto,
-			CheckDate:     memberCard.CheckDate,
+			CheckDate:     memberCard.CheckedDate,
 			LastRenewal:   memberCard.LastRenewal,
 			Active:        memberCard.EndDate.After(time.Now()),
-			Checked:       memberCard.CheckDate.Equal(time.Now()),
+			Checked:       true,
 		},
 	)
 }
@@ -124,22 +110,9 @@ func (h *MembershipHandler) GetRecentChecksInMembers(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	// authentication & authorization
-	userId, err := helpers.GetActiveUserId(&r.Header, h.service.cfg.EnvVar.SecretKey)
-	if err != nil {
-		log.Println(err)
-		helpers.ResponseWithError(
-			w,
-			http.StatusUnauthorized,
-			dtos.ErrorResponseDto[string]{
-				Message: err.Error(),
-			},
-		)
-		return
-	}
 
 	// call service layer
-	members, err := h.service.getRecentChecksInMembers(r.Context(), *userId)
+	members, err := h.service.getRecentChecksInMembers(r.Context(), *h.service.cfg.UserId)
 	if err != nil {
 		log.Println(err)
 		helpers.ResponseWithError(
@@ -162,20 +135,10 @@ func (h *MembershipHandler) GetRecentChecksInMembers(
 	helpers.ResponseWithJson(w, http.StatusOK, membersDto)
 }
 
-func (h *MembershipHandler) RegisterMemberhsip(w http.ResponseWriter, r *http.Request) {
-	// Authenticate user
-	userId, err := helpers.GetActiveUserId(&r.Header, h.service.cfg.EnvVar.SecretKey)
-	if err != nil {
-		slog.Error(err.Error())
-		helpers.ResponseWithError(w, http.StatusUnauthorized, dtos.ErrorResponseDto[string]{
-			Message: err.Error(),
-		})
-		return
-	}
-
+func (h *MembershipHandler) RegisterMembership(w http.ResponseWriter, r *http.Request) {
 	// parse multipart form data
-	http.MaxBytesReader(w, r.Body, helpers.MAX_BYTES)
-	if err := r.ParseMultipartForm(helpers.MAX_MEMORY); err != nil {
+	files, values, err := helpers.ParseMultiPartFormRequest(w, r)
+	if err != nil {
 		slog.Error(err.Error())
 		helpers.ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
 			Message: err.Error(),
@@ -183,9 +146,6 @@ func (h *MembershipHandler) RegisterMemberhsip(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	form := r.MultipartForm
-	files := form.File
-	values := form.Value
 	reqDto := RegisterMemberRequestDto{
 		FirstName:             values["first_name"][0],
 		LastName:              values["last_name"][0],
@@ -194,10 +154,10 @@ func (h *MembershipHandler) RegisterMemberhsip(w http.ResponseWriter, r *http.Re
 		Address:               values["address"][0],
 		Birthdate:             values["birthdate"][0],
 		MembershipType:        values["membership_type"][0],
-		MedicalCertificate:    *files["medical_certificate"][0],
-		BirthCertificate:      *files["birth_certificate"][0],
-		PersonalPhoto:         *files["personal_photo"][0],
-		ParentalAuthorization: files["parental_authorization"][0],
+		MedicalCertificate:    *files[helpers.MEDICAL_CERTIFICATE][0],
+		BirthCertificate:      *files[helpers.BIRTH_CERTIFICATE][0],
+		PersonalPhoto:         *files[helpers.PERSONAL_PHOTO][0],
+		ParentalAuthorization: files[helpers.PARENTAL_AUTHORIZATION][0],
 	}
 
 	// validate request
@@ -210,8 +170,8 @@ func (h *MembershipHandler) RegisterMemberhsip(w http.ResponseWriter, r *http.Re
 	}
 
 	// call service layer
-	if err := h.service.registerMemberhsip(r, reqDto, *userId); err != nil {
-		log.Println(err)
+	if err := h.service.registerMemberhsip(r, reqDto, *h.service.cfg.UserId); err != nil {
+		slog.Error(err.Error())
 		helpers.ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
 			Message: err.Error(),
 		})
@@ -224,7 +184,7 @@ func (h *MembershipHandler) RegisterMemberhsip(w http.ResponseWriter, r *http.Re
 
 func (h *MembershipHandler) RenewMembership(w http.ResponseWriter, r *http.Request) {
 	/*
-	 * 
+	 *
 	 */
 	memberId, err := strconv.Atoi(r.PathValue("memberId"))
 	if err != nil {
@@ -234,23 +194,209 @@ func (h *MembershipHandler) RenewMembership(w http.ResponseWriter, r *http.Reque
 		})
 		return
 	}
-	
+	/*
+	 * validate member id
+	 */
 	if memberId <= 0 {
 		slog.Error("invalid member id", "memberId", memberId)
+		helpers.ResponseWithError(
+			w,
+			http.StatusBadRequest,
+			dtos.ErrorResponseDto[string]{
+				Message: "invalid member id",
+			},
+		)
+		return
+	}
+
+	/*
+	 *
+	 */
+	userId := *h.service.cfg.UserId
+	if err := h.service.renewMembership(r.Context(), userId, memberId); err != nil {
+		slog.Error(err.Error())
+		helpers.ResponseWithError(
+			w,
+			http.StatusInternalServerError,
+			dtos.ErrorResponseDto[string]{
+				Message: err.Error(),
+			},
+		)
+		return
+	}
+
+	slog.Info("user renew membership", "user id", userId, "member id", memberId)
+	helpers.ResponseWithJson(w, http.StatusCreated, "membership renewed successfully!")
+}
+
+func (h *MembershipHandler) RecordAttendance(w http.ResponseWriter, r *http.Request) {
+	userId := h.service.cfg.UserId
+	/*
+	 *
+	 */
+	memberId, err := strconv.Atoi(r.PathValue("memberId"))
+	if err != nil {
+		slog.Error(
+			"member check-in request failed, invalid member id",
+			"user id", *userId,
+			"member id", memberId,
+			"request", r.Method,
+			"path", r.URL.Path,
+			"time", time.Now().UTC(),
+		)
 		helpers.ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
 			Message: err.Error(),
 		})
 		return
 	}
 
+	if memberId <= 0 {
+		slog.Error(
+			"member check-in request failed, invalid member id",
+			"user id", *userId,
+			"member id", memberId,
+			"request", r.Method,
+			"path", r.URL.Path,
+			"time", time.Now().UTC(),
+		)
+		helpers.ResponseWithError(
+			w,
+			http.StatusBadRequest,
+			dtos.ErrorResponseDto[string]{
+				Message: "invalid member id",
+			},
+		)
+		return
+	}
+
 	/*
-	 * 
+	 * call service layer
 	 */
-	//h.service.renewMembership(r.Context())
+	if err := h.service.recordAttandance(r.Context(), *userId, memberId); err != nil {
+		slog.Error(
+			"checks in failed",
+			"user id", userId,
+			"member id", memberId,
+			"request", r.Method,
+			"path", r.URL.Path,
+			"time", time.Now().UTC(),
+		)
+		helpers.ResponseWithError(
+			w,
+			http.StatusBadRequest,
+			dtos.ErrorResponseDto[string]{
+				Message: err.Error(),
+			},
+		)
+		return
+	}
+
+	slog.Error(
+		"member check in succeed",
+		"user id", userId,
+		"request", r.Method,
+		"path", r.URL.Path,
+		"time", time.Now().UTC(),
+	)
+	helpers.ResponseWithJson(w, http.StatusOK, "member check in succeed!")
 }
 
-func (h *MembershipHandler) RecordAttandance(w http.ResponseWriter, r *http.Request) {}
+func (h *MembershipHandler) UpdateMember(w http.ResponseWriter, r *http.Request) {
+	// parse the request
+	memberId, err := strconv.Atoi(r.PathValue("memberId"))
+	if err != nil {
+		slog.Error(err.Error())
+		helpers.ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
+			Message: err.Error(),
+		})
+		return
+	}
 
-func (h *MembershipHandler) UpdateMember(w http.ResponseWriter, r *http.Request) {}
+	if memberId <= 0 {
+		slog.Error("invalid id")
+		helpers.ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
+			Message: "invalid id",
+		})
+		return
+	}
 
-func (h *MembershipHandler) DeleteMember(w http.ResponseWriter, r *http.Request) {}
+	files, values, err := helpers.ParseMultiPartFormRequest(w, r)
+	if err != nil {
+		slog.Error(err.Error())
+		helpers.ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
+			Message: err.Error(),
+		})
+		return
+	}
+
+	reqDto := UpdateMemberRequestDto{
+		Email:                 values["email"][0],
+		PhoneNumber:           values["phone_number"][0],
+		Address:               values["address"][0],
+		MedicalCertificate:    *files[helpers.MEDICAL_CERTIFICATE][0],
+		BirthCertificate:      *files[helpers.BIRTH_CERTIFICATE][0],
+		PersonalPhoto:         *files[helpers.PERSONAL_PHOTO][0],
+		ParentalAuthorization: files[helpers.PARENTAL_AUTHORIZATION][0],
+		MembershipType:        values["membership_type"][0],
+	}
+
+	// validate request dto
+	if err := h.validate.Struct(reqDto); err != nil {
+		slog.Error(err.Error())
+		helpers.ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
+			Message: err.Error(),
+		})
+		return
+	}
+
+	// call service layer
+	if err := h.service.updateMember(
+		r,
+		reqDto,
+		*h.service.cfg.UserId,
+		memberId,
+	); err != nil {
+		slog.Error(err.Error())
+		helpers.ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
+			Message: err.Error(),
+		})
+		return
+	}
+
+	// send response to client
+	slog.Info("update member request succeed!")
+	helpers.ResponseWithJson(w, http.StatusOK, "update member request succeed!")
+}
+
+func (h *MembershipHandler) DeleteMember(w http.ResponseWriter, r *http.Request) {
+	// parse the request
+	memberId, err := strconv.Atoi(r.PathValue("memberId"))
+	if err != nil {
+		slog.Error(err.Error())
+		helpers.ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
+			Message: err.Error(),
+		})
+		return
+	}
+
+	if memberId <= 0 {
+		slog.Error("invalid id")
+		helpers.ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
+			Message: "invalid id",
+		})
+		return
+	}
+
+	// call service layer
+	if err := h.service.deleteMember(r.Context(), *h.service.cfg.UserId, memberId); err != nil {
+		slog.Error(err.Error())
+		helpers.ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
+			Message: err.Error(),
+		})
+		return
+	}
+
+	// send response
+	slog.Info("member deleted successfully!")
+	helpers.ResponseWithJson(w, http.StatusOK, "member deleted successfully!")
+}

@@ -90,6 +90,9 @@ func (s *MembershipService) registerMemberhsip(
 
 	queries := s.cfg.Queries.WithTx(tx)
 
+	/*
+	 * parse time from string
+	 */
 	birthdate, err := helpers.ParseDate(reqDto.Birthdate)
 	if err != nil {
 		return err
@@ -111,17 +114,17 @@ func (s *MembershipService) registerMemberhsip(
 	}
 
 	// upload file in fiel system & store metadata in the database
-	birthCertificare, medicalCertificate, personalPhoto, parentalAuthorization, err := uploadFiles(r)
+	documents, err := helpers.UploadFiles(r)
 	if err != nil {
 		return err
 	}
 
 	if err := queries.SaveMemberDocument(ctx, database.SaveMemberDocumentParams{
-		BirthCertificate:   birthCertificare,
-		MedicalCertificate: medicalCertificate,
-		PersonalPhoto:      personalPhoto,
+		BirthCertificate:   documents[helpers.BIRTH_CERTIFICATE],
+		MedicalCertificate: documents[helpers.MEDICAL_CERTIFICATE],
+		PersonalPhoto:      documents[helpers.PERSONAL_PHOTO],
 		ParentalAuthorization: sql.NullString{
-			String: parentalAuthorization,
+			String: documents[helpers.PARENTAL_AUTHORIZATION],
 			Valid:  true,
 		},
 		MemberID:  memberId,
@@ -162,40 +165,196 @@ func (s *MembershipService) registerMemberhsip(
 	}
 
 	if err := tx.Commit(); err != nil {
+		/*
+		 * delete files if commit not closed
+		 */
+		if err := helpers.DeleteFiles(documents); err != nil {
+			return err
+		}
+
 		return err
 	}
 
 	return nil
 }
 
-func (s *MembershipService) renewMembership(ctx context.Context, userId, memberId int) {}
-
-func (s *MembershipService) recordAttandance(ctx context.Context, userId, memberId int) {}
-
-func (s *MembershipService) updateMember(ctx context.Context, userId, memberId int) {}
-
-func (s *MembershipService) deleteMember(ctx context.Context, userId, memberId int) {}
-
-func uploadFiles(r *http.Request) (string, string, string, string, error) {
-	birthCertificate, err := helpers.UploadFile(r, "birth_certificate")
+func (s *MembershipService) renewMembership(ctx context.Context, userId, memberId int) error {
+	endDate, err := s.cfg.Queries.GetMembershipEndDate(ctx, database.GetMembershipEndDateParams{
+		MemberID:  int32(memberId),
+		CreatedBy: int32(userId),
+	})
 	if err != nil {
-		return "", "", "", "", nil
+		return err
 	}
 
-	medicalCertificate, err := helpers.UploadFile(r, "medical_certificate")
-	if err != nil {
-		return "", "", "", "", nil
+	/*
+	 * check if the membership already active
+	 */
+	if endDate.After(time.Now()) {
+		return errors.New("membership already active")
 	}
 
-	personalPhoto, err := helpers.UploadFile(r, "personal_photo")
+	return s.cfg.Queries.RenewMembership(ctx, database.RenewMembershipParams{
+		StartDate: time.Now(),
+		EndDate:   time.Now().Add(time.Hour * 24 * 30),
+		MemberID:  int32(memberId),
+		CreatedBy: int32(userId),
+	})
+}
+
+func (s *MembershipService) recordAttandance(ctx context.Context, userId, memberId int) error {
+	checkDate, err := s.cfg.Queries.GetMemberCheckDate(ctx, database.GetMemberCheckDateParams{
+		MemberID:  int32(memberId),
+		CreatedBy: int32(userId),
+	})
 	if err != nil {
-		return "", "", "", "", nil
+		return err
 	}
 
-	parentalAuthorization, err := helpers.UploadFile(r, "parental_authorization")
-	if err != nil {
-		return "", "", "", "", nil
+	/**
+	 * check if the member is already checked in today
+	 */
+	if checkDate.Format(time.DateOnly) == time.Now().Format(time.DateOnly) {
+		return errors.New("member already checked in!")
 	}
 
-	return birthCertificate, medicalCertificate, personalPhoto, parentalAuthorization, nil
+	return s.cfg.Queries.RecordAttendance(ctx, database.RecordAttendanceParams{
+		CheckedDate: time.Now(),
+		MemberID:    int32(memberId),
+		CreatedBy:   int32(userId),
+		CreatedAt:   time.Now(),
+		UpdatedAt:   time.Now(),
+	})
+}
+
+func (s *MembershipService) updateMember(
+	r *http.Request,
+	reqDto UpdateMemberRequestDto,
+	userId, memberId int,
+) error {
+	ctx := r.Context()
+	tx, err := s.cfg.Db.BeginTx(ctx, &sql.TxOptions{})
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	queries := s.cfg.Queries.WithTx(tx)
+
+	/*
+	 * get old to delete in case the update succeed
+	 */
+	oldDocuments, err := queries.GetMemberDocumentsByMemberId(ctx, database.GetMemberDocumentsByMemberIdParams{
+		MemberID: int32(memberId),
+		AddedBy:  int32(userId),
+	})
+	if err != nil {
+		return err
+	}
+
+	if err := queries.UpdateMember(ctx, database.UpdateMemberParams{
+		Email:       reqDto.Email,
+		PhoneNumber: reqDto.PhoneNumber,
+		Address:     reqDto.Address,
+		UpdatedAt:   time.Now(),
+		ID:          int32(memberId),
+		CreatedBy:   int32(userId),
+	}); err != nil {
+		return err
+	}
+
+	// upload files to file system
+	documents, err := helpers.UploadFiles(r)
+	if err != nil {
+		return err
+	}
+
+	if err := queries.UpdateMemberDocuments(ctx, database.UpdateMemberDocumentsParams{
+		MedicalCertificate: documents[helpers.MEDICAL_CERTIFICATE],
+		BirthCertificate:   documents[helpers.BIRTH_CERTIFICATE],
+		PersonalPhoto:      documents[helpers.PERSONAL_PHOTO],
+		ParentalAuthorization: sql.NullString{
+			String: documents[helpers.PARENTAL_AUTHORIZATION],
+			Valid:  true,
+		},
+		UpdatedAt: time.Now().UTC(),
+		MemberID:  int32(memberId),
+		AddedBy:   int32(userId),
+	}); err != nil {
+		return err
+	}
+
+	if err := queries.UpdateMembershipType(ctx, database.UpdateMembershipTypeParams{
+		Name:      reqDto.MembershipType,
+		UpdatedAt: time.Now().UTC(),
+		MemberID:  int32(memberId),
+		CreatedBy: int32(userId),
+	}); err != nil {
+		return err
+	}
+
+	if err := tx.Commit(); err != nil {
+		if err := helpers.DeleteFiles(documents); err != nil {
+			return err
+		}
+		return err
+	}
+
+	/*
+	 * delete old files form disk if update succeed
+	 */
+	if err := deleteOldDocuments(oldDocuments); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (s *MembershipService) deleteMember(ctx context.Context, userId, memberId int) error {
+	oldDocuments, err := s.cfg.Queries.GetMemberDocumentsByMemberId(
+		ctx,
+		database.GetMemberDocumentsByMemberIdParams{
+			MemberID: int32(memberId),
+			AddedBy:  int32(userId),
+		},
+	)
+	if err != nil {
+		return err
+	}
+
+	/**
+	 * if not deletion not succeed don't delete documents from disk
+	 */
+	if err := s.cfg.Queries.DeleteMember(ctx, database.DeleteMemberParams{
+		ID:        int32(memberId),
+		CreatedBy: int32(userId),
+	}); err != nil {
+		return err
+	}
+
+	/*
+	* if succeed delete them
+	* then return nil
+	 */
+
+	if err := deleteOldDocuments(oldDocuments); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func deleteOldDocuments(oldDocuments database.GetMemberDocumentsByMemberIdRow) error {
+	documentsMap := map[string]string{
+		helpers.MEDICAL_CERTIFICATE:    oldDocuments.MedicalCertificate,
+		helpers.BIRTH_CERTIFICATE:      oldDocuments.BirthCertificate,
+		helpers.PERSONAL_PHOTO:         oldDocuments.PersonalPhoto,
+		helpers.PARENTAL_AUTHORIZATION: oldDocuments.ParentalAuthorization.String,
+	}
+
+	if err := helpers.DeleteFiles(documentsMap); err != nil {
+		return err
+	}
+
+	return nil
 }

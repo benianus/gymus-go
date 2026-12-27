@@ -11,11 +11,11 @@ import (
 type ApiConfig struct {
 	Db      *sql.DB
 	Queries database.Queries
-	EnvVar  EnvironemntVariables
+	EnvVar  EnvironmentVariables
 	UserId  *int
 }
 
-type EnvironemntVariables struct {
+type EnvironmentVariables struct {
 	Port      string
 	DbUrl     string
 	Platform  string

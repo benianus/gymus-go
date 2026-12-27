@@ -12,6 +12,13 @@ import (
 	"github.com/benianus/gymus-go/internal/helpers"
 )
 
+type IAuthService interface {
+	Login()
+	Register()
+	Refresh()
+	Logout()
+}
+
 type AuthService struct {
 	cfg *config.ApiConfig
 }
