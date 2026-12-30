@@ -14,12 +14,12 @@ func ToMemberResponseDto(member database.GetAllMembersRow) MemberResponseDto {
 		Email:         member.Email,
 		PhoneNumber:   member.PhoneNumber,
 		Address:       member.Address,
-		Birthdate:     member.Birthdate,
+		Birthdate:     member.Birthdate.Time,
 		PersonalPhoto: member.PersonalPhoto,
-		EndDate:       member.EndDate,
-		CreatedAt:     member.CreatedAt,
-		UpdatedAt:     member.UpdatedAt,
-		Active:        member.EndDate.After(time.Now()),
+		EndDate:       member.EndDate.Time,
+		CreatedAt:     member.CreatedAt.Time,
+		UpdatedAt:     member.UpdatedAt.Time,
+		Active:        member.EndDate.Time.After(time.Now()),
 	}
 }
 
@@ -33,6 +33,6 @@ func ToRecentChecksInResponseDto(
 		PersonalPhoto:  member.PersonalPhoto,
 		MembershipType: member.MembershipType,
 		Status:         member.Status,
-		CheckedInAt:    member.CheckedInAt,
+		CheckedInAt:    member.CheckedInAt.Time,
 	}
 }

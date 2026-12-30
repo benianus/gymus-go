@@ -7,8 +7,8 @@ package database
 
 import (
 	"context"
-	"database/sql"
-	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createMember = `-- name: CreateMember :one
@@ -20,17 +20,17 @@ returning id
 type CreateMemberParams struct {
 	FirstName   string
 	LastName    string
-	Birthdate   time.Time
+	Birthdate   pgtype.Date
 	Email       string
 	PhoneNumber string
 	Address     string
 	CreatedBy   int32
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	CreatedAt   pgtype.Timestamp
+	UpdatedAt   pgtype.Timestamp
 }
 
 func (q *Queries) CreateMember(ctx context.Context, arg CreateMemberParams) (int32, error) {
-	row := q.db.QueryRowContext(ctx, createMember,
+	row := q.db.QueryRow(ctx, createMember,
 		arg.FirstName,
 		arg.LastName,
 		arg.Birthdate,
@@ -52,16 +52,16 @@ values ($1, $2, $3, $4, $5, $6)
 `
 
 type CreateMemberCardParams struct {
-	JoinDate     time.Time
+	JoinDate     pgtype.Date
 	MemberID     int32
 	MembershipID int32
 	CreatedBy    int32
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	CreatedAt    pgtype.Timestamp
+	UpdatedAt    pgtype.Timestamp
 }
 
 func (q *Queries) CreateMemberCard(ctx context.Context, arg CreateMemberCardParams) error {
-	_, err := q.db.ExecContext(ctx, createMemberCard,
+	_, err := q.db.Exec(ctx, createMemberCard,
 		arg.JoinDate,
 		arg.MemberID,
 		arg.MembershipID,
@@ -80,16 +80,16 @@ returning id
 
 type CreateMembershipParams struct {
 	MemberID         int32
-	StartDate        time.Time
-	EndDate          time.Time
+	StartDate        pgtype.Date
+	EndDate          pgtype.Date
 	MembershipTypeID int32
 	CreatedBy        int32
-	CreatedAt        time.Time
-	UpdatedAt        time.Time
+	CreatedAt        pgtype.Timestamp
+	UpdatedAt        pgtype.Timestamp
 }
 
 func (q *Queries) CreateMembership(ctx context.Context, arg CreateMembershipParams) (int32, error) {
-	row := q.db.QueryRowContext(ctx, createMembership,
+	row := q.db.QueryRow(ctx, createMembership,
 		arg.MemberID,
 		arg.StartDate,
 		arg.EndDate,
@@ -114,7 +114,7 @@ type DeleteMemberParams struct {
 }
 
 func (q *Queries) DeleteMember(ctx context.Context, arg DeleteMemberParams) error {
-	_, err := q.db.ExecContext(ctx, deleteMember, arg.ID, arg.CreatedBy)
+	_, err := q.db.Exec(ctx, deleteMember, arg.ID, arg.CreatedBy)
 	return err
 }
 
@@ -154,16 +154,16 @@ type GetAllMembersRow struct {
 	Email         string
 	PhoneNumber   string
 	Address       string
-	Birthdate     time.Time
+	Birthdate     pgtype.Date
 	PersonalPhoto string
-	EndDate       time.Time
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
+	EndDate       pgtype.Date
+	CreatedAt     pgtype.Timestamp
+	UpdatedAt     pgtype.Timestamp
 	TotalItems    int64
 }
 
 func (q *Queries) GetAllMembers(ctx context.Context, arg GetAllMembersParams) ([]GetAllMembersRow, error) {
-	rows, err := q.db.QueryContext(ctx, getAllMembers, arg.ID, arg.Limit, arg.Offset)
+	rows, err := q.db.Query(ctx, getAllMembers, arg.ID, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -189,9 +189,6 @@ func (q *Queries) GetAllMembers(ctx context.Context, arg GetAllMembersParams) ([
 		}
 		items = append(items, i)
 	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
@@ -212,12 +209,12 @@ select  mc.id as member_card_id,
         from  member_attendances ma
         where ma.member_id = $1
         order by ma.checked_date desc
-        limit 1)::text as checked_date,
+        limit 1) as checked_date,
         (select mr.renewed_date
         from membership_renewals mr
         where mr.member_id = $1
         order by mr.renewed_date desc
-        limit 1)::text as last_renewal
+        limit 1) as last_renewal
 from members m
 join members_cards mc on mc.member_id = m.id
 join memberships ms on ms.member_id = m.id
@@ -236,17 +233,17 @@ type GetMemberCardRow struct {
 	MemberID      int32
 	FirstName     string
 	LastName      string
-	Birthdate     time.Time
-	JoinDate      time.Time
-	StartDate     time.Time
-	EndDate       time.Time
+	Birthdate     pgtype.Date
+	JoinDate      pgtype.Date
+	StartDate     pgtype.Date
+	EndDate       pgtype.Date
 	PersonalPhoto string
-	CheckedDate   string
-	LastRenewal   string
+	CheckedDate   pgtype.Date
+	LastRenewal   pgtype.Date
 }
 
 func (q *Queries) GetMemberCard(ctx context.Context, arg GetMemberCardParams) (GetMemberCardRow, error) {
-	row := q.db.QueryRowContext(ctx, getMemberCard, arg.MemberID, arg.ID)
+	row := q.db.QueryRow(ctx, getMemberCard, arg.MemberID, arg.ID)
 	var i GetMemberCardRow
 	err := row.Scan(
 		&i.MemberCardID,
@@ -277,9 +274,9 @@ type GetMemberCheckDateParams struct {
 	CreatedBy int32
 }
 
-func (q *Queries) GetMemberCheckDate(ctx context.Context, arg GetMemberCheckDateParams) (time.Time, error) {
-	row := q.db.QueryRowContext(ctx, getMemberCheckDate, arg.MemberID, arg.CreatedBy)
-	var checked_date time.Time
+func (q *Queries) GetMemberCheckDate(ctx context.Context, arg GetMemberCheckDateParams) (pgtype.Date, error) {
+	row := q.db.QueryRow(ctx, getMemberCheckDate, arg.MemberID, arg.CreatedBy)
+	var checked_date pgtype.Date
 	err := row.Scan(&checked_date)
 	return checked_date, err
 }
@@ -299,11 +296,11 @@ type GetMemberDocumentsByMemberIdRow struct {
 	MedicalCertificate    string
 	BirthCertificate      string
 	PersonalPhoto         string
-	ParentalAuthorization sql.NullString
+	ParentalAuthorization *string
 }
 
 func (q *Queries) GetMemberDocumentsByMemberId(ctx context.Context, arg GetMemberDocumentsByMemberIdParams) (GetMemberDocumentsByMemberIdRow, error) {
-	row := q.db.QueryRowContext(ctx, getMemberDocumentsByMemberId, arg.MemberID, arg.AddedBy)
+	row := q.db.QueryRow(ctx, getMemberDocumentsByMemberId, arg.MemberID, arg.AddedBy)
 	var i GetMemberDocumentsByMemberIdRow
 	err := row.Scan(
 		&i.MedicalCertificate,
@@ -327,9 +324,9 @@ type GetMemberLastRenewalDateParams struct {
 	CreatedBy int32
 }
 
-func (q *Queries) GetMemberLastRenewalDate(ctx context.Context, arg GetMemberLastRenewalDateParams) (time.Time, error) {
-	row := q.db.QueryRowContext(ctx, getMemberLastRenewalDate, arg.MemberID, arg.CreatedBy)
-	var last_renewal time.Time
+func (q *Queries) GetMemberLastRenewalDate(ctx context.Context, arg GetMemberLastRenewalDateParams) (pgtype.Date, error) {
+	row := q.db.QueryRow(ctx, getMemberLastRenewalDate, arg.MemberID, arg.CreatedBy)
+	var last_renewal pgtype.Date
 	err := row.Scan(&last_renewal)
 	return last_renewal, err
 }
@@ -345,9 +342,9 @@ type GetMembershipEndDateParams struct {
 	CreatedBy int32
 }
 
-func (q *Queries) GetMembershipEndDate(ctx context.Context, arg GetMembershipEndDateParams) (time.Time, error) {
-	row := q.db.QueryRowContext(ctx, getMembershipEndDate, arg.MemberID, arg.CreatedBy)
-	var end_date time.Time
+func (q *Queries) GetMembershipEndDate(ctx context.Context, arg GetMembershipEndDateParams) (pgtype.Date, error) {
+	row := q.db.QueryRow(ctx, getMembershipEndDate, arg.MemberID, arg.CreatedBy)
+	var end_date pgtype.Date
 	err := row.Scan(&end_date)
 	return end_date, err
 }
@@ -359,7 +356,7 @@ where name = $1
 `
 
 func (q *Queries) GetMembershipTypeByName(ctx context.Context, name string) (int32, error) {
-	row := q.db.QueryRowContext(ctx, getMembershipTypeByName, name)
+	row := q.db.QueryRow(ctx, getMembershipTypeByName, name)
 	var id int32
 	err := row.Scan(&id)
 	return id, err
@@ -392,11 +389,11 @@ type GetRecentChecksInMembersRow struct {
 	PersonalPhoto  string
 	MembershipType string
 	Status         bool
-	CheckedInAt    time.Time
+	CheckedInAt    pgtype.Timestamp
 }
 
 func (q *Queries) GetRecentChecksInMembers(ctx context.Context, id int32) ([]GetRecentChecksInMembersRow, error) {
-	rows, err := q.db.QueryContext(ctx, getRecentChecksInMembers, id)
+	rows, err := q.db.Query(ctx, getRecentChecksInMembers, id)
 	if err != nil {
 		return nil, err
 	}
@@ -417,9 +414,6 @@ func (q *Queries) GetRecentChecksInMembers(ctx context.Context, id int32) ([]Get
 		}
 		items = append(items, i)
 	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
@@ -432,15 +426,15 @@ values ($1, $2, $3, $4, $5)
 `
 
 type RecordAttendanceParams struct {
-	CheckedDate time.Time
+	CheckedDate pgtype.Date
 	MemberID    int32
 	CreatedBy   int32
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	CreatedAt   pgtype.Timestamp
+	UpdatedAt   pgtype.Timestamp
 }
 
 func (q *Queries) RecordAttendance(ctx context.Context, arg RecordAttendanceParams) error {
-	_, err := q.db.ExecContext(ctx, recordAttendance,
+	_, err := q.db.Exec(ctx, recordAttendance,
 		arg.CheckedDate,
 		arg.MemberID,
 		arg.CreatedBy,
@@ -458,14 +452,14 @@ where member_id = $3 and created_by = $4
 `
 
 type RenewMembershipParams struct {
-	StartDate time.Time
-	EndDate   time.Time
+	StartDate pgtype.Date
+	EndDate   pgtype.Date
 	MemberID  int32
 	CreatedBy int32
 }
 
 func (q *Queries) RenewMembership(ctx context.Context, arg RenewMembershipParams) error {
-	_, err := q.db.ExecContext(ctx, renewMembership,
+	_, err := q.db.Exec(ctx, renewMembership,
 		arg.StartDate,
 		arg.EndDate,
 		arg.MemberID,
@@ -483,15 +477,15 @@ type SaveMemberDocumentParams struct {
 	BirthCertificate      string
 	MedicalCertificate    string
 	PersonalPhoto         string
-	ParentalAuthorization sql.NullString
+	ParentalAuthorization *string
 	MemberID              int32
 	AddedBy               int32
-	CreatedAt             time.Time
-	UpdatedAt             time.Time
+	CreatedAt             pgtype.Timestamp
+	UpdatedAt             pgtype.Timestamp
 }
 
 func (q *Queries) SaveMemberDocument(ctx context.Context, arg SaveMemberDocumentParams) error {
-	_, err := q.db.ExecContext(ctx, saveMemberDocument,
+	_, err := q.db.Exec(ctx, saveMemberDocument,
 		arg.BirthCertificate,
 		arg.MedicalCertificate,
 		arg.PersonalPhoto,
@@ -517,13 +511,13 @@ type UpdateMemberParams struct {
 	Email       string
 	PhoneNumber string
 	Address     string
-	UpdatedAt   time.Time
+	UpdatedAt   pgtype.Timestamp
 	ID          int32
 	CreatedBy   int32
 }
 
 func (q *Queries) UpdateMember(ctx context.Context, arg UpdateMemberParams) error {
-	_, err := q.db.ExecContext(ctx, updateMember,
+	_, err := q.db.Exec(ctx, updateMember,
 		arg.Email,
 		arg.PhoneNumber,
 		arg.Address,
@@ -548,14 +542,14 @@ type UpdateMemberDocumentsParams struct {
 	MedicalCertificate    string
 	BirthCertificate      string
 	PersonalPhoto         string
-	ParentalAuthorization sql.NullString
-	UpdatedAt             time.Time
+	ParentalAuthorization *string
+	UpdatedAt             pgtype.Timestamp
 	MemberID              int32
 	AddedBy               int32
 }
 
 func (q *Queries) UpdateMemberDocuments(ctx context.Context, arg UpdateMemberDocumentsParams) error {
-	_, err := q.db.ExecContext(ctx, updateMemberDocuments,
+	_, err := q.db.Exec(ctx, updateMemberDocuments,
 		arg.MedicalCertificate,
 		arg.BirthCertificate,
 		arg.PersonalPhoto,
@@ -579,13 +573,13 @@ and  created_by = $4
 
 type UpdateMembershipTypeParams struct {
 	Name      string
-	UpdatedAt time.Time
+	UpdatedAt pgtype.Timestamp
 	MemberID  int32
 	CreatedBy int32
 }
 
 func (q *Queries) UpdateMembershipType(ctx context.Context, arg UpdateMembershipTypeParams) error {
-	_, err := q.db.ExecContext(ctx, updateMembershipType,
+	_, err := q.db.Exec(ctx, updateMembershipType,
 		arg.Name,
 		arg.UpdatedAt,
 		arg.MemberID,

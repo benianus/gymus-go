@@ -22,7 +22,7 @@ func Router(
 ) {
 	userService := users.NewAuthService(cfg)
 	userHandler := users.NewAuthHandler(userService, validate)
-	userRouter := users.NewAuthRouter(userHandler)
+	userRouter := users.NewAuthRouter(userHandler, mw)
 
 	userRouter.Router(mux)
 
@@ -36,21 +36,21 @@ func Router(
 	// sessions
 	sessionService := sessions.NewSessionService(cfg)
 	sessionHandler := sessions.NewSessionHandler(sessionService, validate)
-	sessionRouter := sessions.NewSessionRouter(sessionHandler)
+	sessionRouter := sessions.NewSessionRouter(sessionHandler, mw)
 
 	sessionRouter.Router(mux)
 
 	// store
 	storeService := store.NewStoreService(cfg)
 	storeHandler := store.NewStoreHandler(storeService, validate)
-	storeRouter := store.NewStoreRouter(storeHandler)
+	storeRouter := store.NewStoreRouter(storeHandler, mw)
 
 	storeRouter.Route(mux)
 
 	// reports
 	reportService := reports.NewReportService(cfg)
 	reportHandler := reports.NewReportHandler(reportService, validate)
-	reportRouter := reports.NewReportsRouter(reportHandler)
+	reportRouter := reports.NewReportsRouter(reportHandler, mw)
 
 	reportRouter.Router(mux)
 

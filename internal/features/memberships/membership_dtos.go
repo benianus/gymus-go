@@ -9,7 +9,7 @@ import (
 
 // requests
 type RegisterMemberRequestDto struct {
-	FirstName             string                `form:"first_name"validate:"required,min=3,max=25"`
+	FirstName             string                `form:"first_name" validate:"required,min=3,max=25"`
 	LastName              string                `form:"last_name" validate:"required,min=3,max=25"`
 	Email                 string                `form:"email" validate:"required,email"`
 	PhoneNumber           string                `form:"phone_number" validate:"required,max=25"`
@@ -22,12 +22,12 @@ type RegisterMemberRequestDto struct {
 	ParentalAuthorization *multipart.FileHeader `form:"parental_authorization" `
 }
 
-func (dto *RegisterMemberRequestDto) Age() (int, error) {
+func (dto *RegisterMemberRequestDto) Age() (uint8, error) {
 	birthdate, err := helpers.ParseDate(dto.Birthdate)
 	if err != nil {
 		return 0, err
 	}
-	return time.Now().Year() - birthdate.Year(), nil
+	return uint8(time.Now().Year() - birthdate.Year()), nil
 }
 
 type UpdateMemberRequestDto struct {
@@ -52,8 +52,8 @@ type MemberCardResponseDto struct {
 	StartDate     time.Time `json:"start_date"`
 	EndDate       time.Time `json:"end_date"`
 	PersonalPhoto string    `json:"personal_photo"`
-	CheckDate     string    `json:"check_date"`
-	LastRenewal   string    `json:"last_renewal"`
+	CheckDate     time.Time `json:"check_date"`
+	LastRenewal   time.Time `json:"last_renewal"`
 	Active        bool      `json:"active"`
 	Checked       bool      `json:"checked"`
 }

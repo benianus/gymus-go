@@ -26,7 +26,7 @@ func NewMembershipHandler(s *MembershipService, v *validator.Validate) *Membersh
 
 func (h *MembershipHandler) GetAllMembers(w http.ResponseWriter, r *http.Request) {
 	// get query parameter
-	limit, offset, err := helpers.PageRequest(r.URL.Query())
+	page, limit, offset, err := helpers.PageRequest(r.URL.Query())
 	if err != nil {
 		slog.Error(err.Error())
 		helpers.ResponseWithError(
@@ -38,7 +38,7 @@ func (h *MembershipHandler) GetAllMembers(w http.ResponseWriter, r *http.Request
 	}
 
 	// call service
-	members, err := h.service.getAllMembers(limit, offset, *h.service.cfg.UserId, r.Context())
+	members, err := h.service.getAllMembers(limit, offset, h.service.cfg.UserId, r.Context())
 	if err != nil {
 		log.Println(err)
 		helpers.ResponseWithError(
@@ -57,8 +57,12 @@ func (h *MembershipHandler) GetAllMembers(w http.ResponseWriter, r *http.Request
 		membersDto = append(membersDto, ToMemberResponseDto(member))
 	}
 
+	// map the dto to paged response
+	totalItems := helpers.GetTotalItems(members)
+	pagedResponse := helpers.ToPagedResponse(membersDto, totalItems, page, limit)
+
 	// send response
-	helpers.ResponseWithJson(w, http.StatusOK, membersDto)
+	helpers.ResponseWithJson(w, http.StatusOK, pagedResponse)
 }
 
 func (h *MembershipHandler) GetMemberCard(w http.ResponseWriter, r *http.Request) {
@@ -75,7 +79,7 @@ func (h *MembershipHandler) GetMemberCard(w http.ResponseWriter, r *http.Request
 	/**
 	 *  call service layer
 	 */
-	memberCard, err := h.service.getMemberCard(*h.service.cfg.UserId, memberId, r.Context())
+	memberCard, err := h.service.getMemberCard(h.service.cfg.UserId, memberId, r.Context())
 	if err != nil {
 		log.Println(err)
 		helpers.ResponseWithError(w, http.StatusNotFound, dtos.ErrorResponseDto[string]{
@@ -93,15 +97,15 @@ func (h *MembershipHandler) GetMemberCard(w http.ResponseWriter, r *http.Request
 			MemberId:      int(memberCard.MemberID),
 			FirstName:     memberCard.FirstName,
 			LastName:      memberCard.LastName,
-			Birthdate:     memberCard.Birthdate,
-			JoinDate:      memberCard.JoinDate,
-			StartDate:     memberCard.StartDate,
-			EndDate:       memberCard.EndDate,
+			Birthdate:     memberCard.Birthdate.Time,
+			JoinDate:      memberCard.JoinDate.Time,
+			StartDate:     memberCard.StartDate.Time,
+			EndDate:       memberCard.EndDate.Time,
 			PersonalPhoto: memberCard.PersonalPhoto,
-			CheckDate:     memberCard.CheckedDate,
-			LastRenewal:   memberCard.LastRenewal,
-			Active:        memberCard.EndDate.After(time.Now()),
-			Checked:       true,
+			CheckDate:     memberCard.CheckedDate.Time,
+			LastRenewal:   memberCard.LastRenewal.Time,
+			Active:        memberCard.EndDate.Time.After(time.Now()),
+			Checked:       memberCard.CheckedDate.Time.Equal(time.Now()),
 		},
 	)
 }
@@ -112,7 +116,7 @@ func (h *MembershipHandler) GetRecentChecksInMembers(
 ) {
 
 	// call service layer
-	members, err := h.service.getRecentChecksInMembers(r.Context(), *h.service.cfg.UserId)
+	members, err := h.service.getRecentChecksInMembers(r.Context(), h.service.cfg.UserId)
 	if err != nil {
 		log.Println(err)
 		helpers.ResponseWithError(
@@ -170,7 +174,7 @@ func (h *MembershipHandler) RegisterMembership(w http.ResponseWriter, r *http.Re
 	}
 
 	// call service layer
-	if err := h.service.registerMemberhsip(r, reqDto, *h.service.cfg.UserId); err != nil {
+	if err := h.service.registerMemberhsip(r, reqDto, h.service.cfg.UserId); err != nil {
 		slog.Error(err.Error())
 		helpers.ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
 			Message: err.Error(),
@@ -212,7 +216,7 @@ func (h *MembershipHandler) RenewMembership(w http.ResponseWriter, r *http.Reque
 	/*
 	 *
 	 */
-	userId := *h.service.cfg.UserId
+	userId := h.service.cfg.UserId
 	if err := h.service.renewMembership(r.Context(), userId, memberId); err != nil {
 		slog.Error(err.Error())
 		helpers.ResponseWithError(
@@ -238,7 +242,7 @@ func (h *MembershipHandler) RecordAttendance(w http.ResponseWriter, r *http.Requ
 	if err != nil {
 		slog.Error(
 			"member check-in request failed, invalid member id",
-			"user id", *userId,
+			"user id", userId,
 			"member id", memberId,
 			"request", r.Method,
 			"path", r.URL.Path,
@@ -253,7 +257,7 @@ func (h *MembershipHandler) RecordAttendance(w http.ResponseWriter, r *http.Requ
 	if memberId <= 0 {
 		slog.Error(
 			"member check-in request failed, invalid member id",
-			"user id", *userId,
+			"user id", userId,
 			"member id", memberId,
 			"request", r.Method,
 			"path", r.URL.Path,
@@ -272,7 +276,7 @@ func (h *MembershipHandler) RecordAttendance(w http.ResponseWriter, r *http.Requ
 	/*
 	 * call service layer
 	 */
-	if err := h.service.recordAttandance(r.Context(), *userId, memberId); err != nil {
+	if err := h.service.recordAttandance(r.Context(), userId, memberId); err != nil {
 		slog.Error(
 			"checks in failed",
 			"user id", userId,
@@ -353,7 +357,7 @@ func (h *MembershipHandler) UpdateMember(w http.ResponseWriter, r *http.Request)
 	if err := h.service.updateMember(
 		r,
 		reqDto,
-		*h.service.cfg.UserId,
+		h.service.cfg.UserId,
 		memberId,
 	); err != nil {
 		slog.Error(err.Error())
@@ -388,7 +392,7 @@ func (h *MembershipHandler) DeleteMember(w http.ResponseWriter, r *http.Request)
 	}
 
 	// call service layer
-	if err := h.service.deleteMember(r.Context(), *h.service.cfg.UserId, memberId); err != nil {
+	if err := h.service.deleteMember(r.Context(), h.service.cfg.UserId, memberId); err != nil {
 		slog.Error(err.Error())
 		helpers.ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
 			Message: err.Error(),

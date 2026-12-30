@@ -5,30 +5,29 @@
 package database
 
 import (
-	"database/sql"
-	"time"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Member struct {
 	ID          int32
 	FirstName   string
 	LastName    string
-	Birthdate   time.Time
+	Birthdate   pgtype.Date
 	Email       string
 	PhoneNumber string
 	Address     string
 	CreatedBy   int32
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	CreatedAt   pgtype.Timestamp
+	UpdatedAt   pgtype.Timestamp
 }
 
 type MemberAttendance struct {
 	ID          int32
-	CheckedDate time.Time
+	CheckedDate pgtype.Date
 	MemberID    int32
 	CreatedBy   int32
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	CreatedAt   pgtype.Timestamp
+	UpdatedAt   pgtype.Timestamp
 }
 
 type MemberDocument struct {
@@ -36,50 +35,50 @@ type MemberDocument struct {
 	BirthCertificate      string
 	MedicalCertificate    string
 	PersonalPhoto         string
-	ParentalAuthorization sql.NullString
+	ParentalAuthorization *string
 	MemberID              int32
 	AddedBy               int32
-	CreatedAt             time.Time
-	UpdatedAt             time.Time
+	CreatedAt             pgtype.Timestamp
+	UpdatedAt             pgtype.Timestamp
 }
 
 type MembersCard struct {
 	ID           int32
-	JoinDate     time.Time
+	JoinDate     pgtype.Date
 	MemberID     int32
 	MembershipID int32
 	CreatedBy    int32
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	CreatedAt    pgtype.Timestamp
+	UpdatedAt    pgtype.Timestamp
 }
 
 type Membership struct {
 	ID               int32
 	MemberID         int32
-	StartDate        time.Time
-	EndDate          time.Time
+	StartDate        pgtype.Date
+	EndDate          pgtype.Date
 	MembershipTypeID int32
 	CreatedBy        int32
-	CreatedAt        time.Time
-	UpdatedAt        time.Time
+	CreatedAt        pgtype.Timestamp
+	UpdatedAt        pgtype.Timestamp
 }
 
 type MembershipRenewal struct {
 	ID           int32
-	RenewedDate  time.Time
+	RenewedDate  pgtype.Date
 	MemberID     int32
 	MembershipID int32
 	CreatedBy    int32
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	CreatedAt    pgtype.Timestamp
+	UpdatedAt    pgtype.Timestamp
 }
 
 type MembershipType struct {
 	ID        int32
 	Name      string
-	Price     string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	Price     pgtype.Numeric
+	CreatedAt pgtype.Timestamp
+	UpdatedAt pgtype.Timestamp
 }
 
 type Product struct {
@@ -88,29 +87,29 @@ type Product struct {
 	ProductDescription string
 	ProductImage       string
 	Quantity           int32
-	Price              string
+	Price              pgtype.Numeric
 	AddedBy            int32
-	CreatedAt          time.Time
-	UpdatedAt          time.Time
+	CreatedAt          pgtype.Timestamp
+	UpdatedAt          pgtype.Timestamp
 }
 
 type RefreshToken struct {
 	Token     string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	CreatedAt pgtype.Timestamp
+	UpdatedAt pgtype.Timestamp
 	UserID    int32
-	ExpiresAt sql.NullTime
-	RevokedAt sql.NullTime
+	ExpiresAt pgtype.Timestamp
+	RevokedAt pgtype.Timestamp
 }
 
 type Sale struct {
 	ID         int32
 	ProductID  int32
 	Quantity   int32
-	TotalPrice string
+	TotalPrice pgtype.Numeric
 	MadeBy     int32
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
+	CreatedAt  pgtype.Timestamp
+	UpdatedAt  pgtype.Timestamp
 }
 
 type Session struct {
@@ -118,16 +117,16 @@ type Session struct {
 	FullName      string
 	SessionTypeID int32
 	CreatedBy     int32
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
+	CreatedAt     pgtype.Timestamp
+	UpdatedAt     pgtype.Timestamp
 }
 
 type SessionType struct {
 	ID        int32
 	Name      string
-	Price     string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	Price     pgtype.Numeric
+	CreatedAt pgtype.Timestamp
+	UpdatedAt pgtype.Timestamp
 }
 
 type User struct {
@@ -135,6 +134,6 @@ type User struct {
 	Username  string
 	Password  string
 	Role      string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	CreatedAt pgtype.Timestamp
+	UpdatedAt pgtype.Timestamp
 }

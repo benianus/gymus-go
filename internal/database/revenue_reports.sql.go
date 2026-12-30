@@ -7,10 +7,12 @@ package database
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const getMonthlyActiveMembershipsRevenue = `-- name: GetMonthlyActiveMembershipsRevenue :one
-select COALESCE(sum(mt.price),0) as total_memberships_price
+select COALESCE(sum(mt.price),0)::numeric as total_memberships_price
 from memberships m
         join membership_types mt on m.membership_type_id = mt.id
 where m.created_by = $1
@@ -18,24 +20,24 @@ and extract(month from current_date) = extract(month from m.created_at)
 and current_date < m.created_at
 `
 
-func (q *Queries) GetMonthlyActiveMembershipsRevenue(ctx context.Context, createdBy int32) (any, error) {
-	row := q.db.QueryRowContext(ctx, getMonthlyActiveMembershipsRevenue, createdBy)
-	var total_memberships_price any
+func (q *Queries) GetMonthlyActiveMembershipsRevenue(ctx context.Context, createdBy int32) (pgtype.Numeric, error) {
+	row := q.db.QueryRow(ctx, getMonthlyActiveMembershipsRevenue, createdBy)
+	var total_memberships_price pgtype.Numeric
 	err := row.Scan(&total_memberships_price)
 	return total_memberships_price, err
 }
 
 const getMonthlyMembershipsRevenue = `-- name: GetMonthlyMembershipsRevenue :one
-select COALESCE(sum(mt.price),0) as total_memberships_price
+select COALESCE(sum(mt.price),0)::numeric as total_memberships_price
 from memberships m
         join membership_types mt on m.membership_type_id = mt.id
 where m.created_by = $1
 and extract(month from current_date) = extract(month from m.created_at)
 `
 
-func (q *Queries) GetMonthlyMembershipsRevenue(ctx context.Context, createdBy int32) (any, error) {
-	row := q.db.QueryRowContext(ctx, getMonthlyMembershipsRevenue, createdBy)
-	var total_memberships_price any
+func (q *Queries) GetMonthlyMembershipsRevenue(ctx context.Context, createdBy int32) (pgtype.Numeric, error) {
+	row := q.db.QueryRow(ctx, getMonthlyMembershipsRevenue, createdBy)
+	var total_memberships_price pgtype.Numeric
 	err := row.Scan(&total_memberships_price)
 	return total_memberships_price, err
 }
@@ -56,44 +58,44 @@ store_monthly_revenue as (select COALESCE(sum(s.total_price),0) as monthly_store
                         where s.made_by = $1
                             and extract(month from current_date) = extract(month from s.created_at))
 
-select monthly_memberships_price + monthly_sessions_price + monthly_store_price as total_revenue
+select (monthly_memberships_price + monthly_sessions_price + monthly_store_price)::numeric as total_revenue
 from memberships_monthly_revenue,
 sessions_monthly_revenue,
 store_monthly_revenue
 `
 
-func (q *Queries) GetMonthlyRevenue(ctx context.Context, createdBy int32) (int32, error) {
-	row := q.db.QueryRowContext(ctx, getMonthlyRevenue, createdBy)
-	var total_revenue int32
+func (q *Queries) GetMonthlyRevenue(ctx context.Context, createdBy int32) (pgtype.Numeric, error) {
+	row := q.db.QueryRow(ctx, getMonthlyRevenue, createdBy)
+	var total_revenue pgtype.Numeric
 	err := row.Scan(&total_revenue)
 	return total_revenue, err
 }
 
 const getMonthlySessionRevenue = `-- name: GetMonthlySessionRevenue :one
-select COALESCE(sum(st.price),0) as monthly_sessions_price
+select COALESCE(sum(st.price),0)::numeric as monthly_sessions_price
 from sessions s
         join session_types st on s.session_type_id = s.id
 where s.created_by = $1
 and extract(month from current_date) = extract(month from s.created_at)
 `
 
-func (q *Queries) GetMonthlySessionRevenue(ctx context.Context, createdBy int32) (any, error) {
-	row := q.db.QueryRowContext(ctx, getMonthlySessionRevenue, createdBy)
-	var monthly_sessions_price any
+func (q *Queries) GetMonthlySessionRevenue(ctx context.Context, createdBy int32) (pgtype.Numeric, error) {
+	row := q.db.QueryRow(ctx, getMonthlySessionRevenue, createdBy)
+	var monthly_sessions_price pgtype.Numeric
 	err := row.Scan(&monthly_sessions_price)
 	return monthly_sessions_price, err
 }
 
 const getMonthlyStoreRevenue = `-- name: GetMonthlyStoreRevenue :one
-select COALESCE(sum(s.total_price),0) as monthly_store_price
+select COALESCE(sum(s.total_price),0)::numeric as monthly_store_price
 from sales s
 where s.made_by = $1
 and extract(month from current_date) = extract(month from s.created_at)
 `
 
-func (q *Queries) GetMonthlyStoreRevenue(ctx context.Context, madeBy int32) (any, error) {
-	row := q.db.QueryRowContext(ctx, getMonthlyStoreRevenue, madeBy)
-	var monthly_store_price any
+func (q *Queries) GetMonthlyStoreRevenue(ctx context.Context, madeBy int32) (pgtype.Numeric, error) {
+	row := q.db.QueryRow(ctx, getMonthlyStoreRevenue, madeBy)
+	var monthly_store_price pgtype.Numeric
 	err := row.Scan(&monthly_store_price)
 	return monthly_store_price, err
 }
@@ -113,103 +115,97 @@ with membership_today_revenue as (select coalesce(sum(mt.price), 0) as today_rev
                              from sales sa
                              where current_date = cast(sa.created_at as date)
                                and sa.made_by = $1)
-select mtr.today_revenue + str.today_revenue + ptr.today_revenue
+select (mtr.today_revenue + str.today_revenue + ptr.today_revenue)::numeric
 from membership_today_revenue mtr,
      sessions_today_revenue str,
      store_today_revenue ptr
 `
 
-func (q *Queries) GetTodayRevenue(ctx context.Context, memberID int32) (int32, error) {
-	row := q.db.QueryRowContext(ctx, getTodayRevenue, memberID)
-	var column_1 int32
+func (q *Queries) GetTodayRevenue(ctx context.Context, memberID int32) (pgtype.Numeric, error) {
+	row := q.db.QueryRow(ctx, getTodayRevenue, memberID)
+	var column_1 pgtype.Numeric
 	err := row.Scan(&column_1)
 	return column_1, err
 }
 
 const getTotalActiveMembershipsRevenue = `-- name: GetTotalActiveMembershipsRevenue :one
-select COALESCE(sum(mt.price),0)as total_memberships_price
+select COALESCE(sum(mt.price),0)::numeric as total_memberships_price
 from memberships m
         join membership_types mt on m.membership_type_id = mt.id
 where m.created_by = $1
 and current_date < m.created_at
 `
 
-func (q *Queries) GetTotalActiveMembershipsRevenue(ctx context.Context, createdBy int32) (any, error) {
-	row := q.db.QueryRowContext(ctx, getTotalActiveMembershipsRevenue, createdBy)
-	var total_memberships_price any
+func (q *Queries) GetTotalActiveMembershipsRevenue(ctx context.Context, createdBy int32) (pgtype.Numeric, error) {
+	row := q.db.QueryRow(ctx, getTotalActiveMembershipsRevenue, createdBy)
+	var total_memberships_price pgtype.Numeric
 	err := row.Scan(&total_memberships_price)
 	return total_memberships_price, err
 }
 
 const getTotalMembershipsRevenue = `-- name: GetTotalMembershipsRevenue :one
-select COALESCE(sum(mt.price),0) as total_memberships_price
+select COALESCE(sum(mt.price),0)::numeric as total_memberships_price
 from memberships m
         join membership_types mt on m.membership_type_id = mt.id
 where m.created_by = $1
 `
 
-func (q *Queries) GetTotalMembershipsRevenue(ctx context.Context, createdBy int32) (any, error) {
-	row := q.db.QueryRowContext(ctx, getTotalMembershipsRevenue, createdBy)
-	var total_memberships_price any
+func (q *Queries) GetTotalMembershipsRevenue(ctx context.Context, createdBy int32) (pgtype.Numeric, error) {
+	row := q.db.QueryRow(ctx, getTotalMembershipsRevenue, createdBy)
+	var total_memberships_price pgtype.Numeric
 	err := row.Scan(&total_memberships_price)
 	return total_memberships_price, err
 }
 
 const getTotalRevenue = `-- name: GetTotalRevenue :one
-with memberships_total_revenue as (select case
-                                            when sum(mt.price) is null then 0
-                                            else sum(mt.price) end as total_memberships_price
+with memberships_total_revenue as (select coalesce(sum(mt.price) , 0) as total_memberships_price
                                 from memberships m
                                             join membership_types mt on m.membership_type_id = mt.id
                                 where m.created_by = $1),
-    sessions_total_revenue as (select case
-                                        when sum(st.price) is null then 0
-                                        else sum(st.price) end as total_sessions_price
+    sessions_total_revenue as (select coalesce(sum(st.price), 0) as total_sessions_price
                                 from sessions s
                                         join session_types st on s.session_type_id = s.id
                                 where s.created_by = $1),
-    store_total_revenue as (select case
-                                        when sum(s.total_price) is null then 0
-                                        else sum(s.total_price) end as total_store_price
+    store_total_revenue as (select coalesce(sum(s.total_price), 0) as total_store_price
                             from sales s
                             where s.made_by = $1)
 
-select total_memberships_price + total_sessions_price + total_store_price as total_revenue
+select (total_memberships_price + total_sessions_price + total_store_price)::numeric as total_revenue
 from memberships_total_revenue,
     sessions_total_revenue,
     store_total_revenue
 `
 
-func (q *Queries) GetTotalRevenue(ctx context.Context, createdBy int32) (int32, error) {
-	row := q.db.QueryRowContext(ctx, getTotalRevenue, createdBy)
-	var total_revenue int32
+func (q *Queries) GetTotalRevenue(ctx context.Context, createdBy int32) (pgtype.Numeric, error) {
+	row := q.db.QueryRow(ctx, getTotalRevenue, createdBy)
+	var total_revenue pgtype.Numeric
 	err := row.Scan(&total_revenue)
 	return total_revenue, err
 }
 
 const getTotalSessionRevenue = `-- name: GetTotalSessionRevenue :one
-select COALESCE(sum(st.price),0) as total_sessions_price
+select COALESCE(sum(st.price),0)::numeric as total_sessions_price
 from sessions s
         join session_types st on s.session_type_id = s.id
 where s.created_by = $1
 `
 
-func (q *Queries) GetTotalSessionRevenue(ctx context.Context, createdBy int32) (any, error) {
-	row := q.db.QueryRowContext(ctx, getTotalSessionRevenue, createdBy)
-	var total_sessions_price any
+func (q *Queries) GetTotalSessionRevenue(ctx context.Context, createdBy int32) (pgtype.Numeric, error) {
+	row := q.db.QueryRow(ctx, getTotalSessionRevenue, createdBy)
+	var total_sessions_price pgtype.Numeric
 	err := row.Scan(&total_sessions_price)
 	return total_sessions_price, err
 }
 
 const getTotalStoreRevenue = `-- name: GetTotalStoreRevenue :one
-select COALESCE(sum(s.total_price),0) as total_store_price
+select COALESCE(sum(s.total_price),0)::numeric as total_store_price
 from sales s
 where s.made_by = $1
 `
 
-func (q *Queries) GetTotalStoreRevenue(ctx context.Context, madeBy int32) (any, error) {
-	row := q.db.QueryRowContext(ctx, getTotalStoreRevenue, madeBy)
-	var total_store_price any
+func (q *Queries) GetTotalStoreRevenue(ctx context.Context, madeBy int32) (pgtype.Numeric, error) {
+	row := q.db.QueryRow(ctx, getTotalStoreRevenue, madeBy)
+	var total_store_price pgtype.Numeric
 	err := row.Scan(&total_store_price)
 	return total_store_price, err
 }

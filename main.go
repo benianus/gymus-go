@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
 
@@ -34,7 +35,7 @@ func main() {
 		log.Fatal(err)
 		return
 	}
-	defer db.Close()
+	defer db.Close(context.Background())
 
 	/**
 	* initialize server

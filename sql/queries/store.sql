@@ -55,4 +55,9 @@ product_description = $2,
 quantity = $3, 
 price = $4, 
 product_image = $5
-where id = $6 and added_by = $6;
+where id = $6 and added_by = $7;
+
+-- name: GetProductImage :one
+select product_image 
+from products
+where id = $1 and added_by = $2;

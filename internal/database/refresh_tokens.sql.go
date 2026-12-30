@@ -7,8 +7,8 @@ package database
 
 import (
 	"context"
-	"database/sql"
-	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const getRefreshTokenByName = `-- name: GetRefreshTokenByName :one
@@ -19,15 +19,15 @@ where token = $1
 
 type GetRefreshTokenByNameRow struct {
 	Token     string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	CreatedAt pgtype.Timestamp
+	UpdatedAt pgtype.Timestamp
 	UserID    int32
-	RevokedAt sql.NullTime
-	ExpiresAt sql.NullTime
+	RevokedAt pgtype.Timestamp
+	ExpiresAt pgtype.Timestamp
 }
 
 func (q *Queries) GetRefreshTokenByName(ctx context.Context, token string) (GetRefreshTokenByNameRow, error) {
-	row := q.db.QueryRowContext(ctx, getRefreshTokenByName, token)
+	row := q.db.QueryRow(ctx, getRefreshTokenByName, token)
 	var i GetRefreshTokenByNameRow
 	err := row.Scan(
 		&i.Token,
@@ -48,15 +48,15 @@ where user_id = $1
 
 type GetRefreshTokenByUserIdRow struct {
 	Token     string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	CreatedAt pgtype.Timestamp
+	UpdatedAt pgtype.Timestamp
 	UserID    int32
-	RevokedAt sql.NullTime
-	ExpiresAt sql.NullTime
+	RevokedAt pgtype.Timestamp
+	ExpiresAt pgtype.Timestamp
 }
 
 func (q *Queries) GetRefreshTokenByUserId(ctx context.Context, userID int32) (GetRefreshTokenByUserIdRow, error) {
-	row := q.db.QueryRowContext(ctx, getRefreshTokenByUserId, userID)
+	row := q.db.QueryRow(ctx, getRefreshTokenByUserId, userID)
 	var i GetRefreshTokenByUserIdRow
 	err := row.Scan(
 		&i.Token,
@@ -75,7 +75,7 @@ where token = $1
 `
 
 func (q *Queries) RevokeRefreshToken(ctx context.Context, token string) error {
-	_, err := q.db.ExecContext(ctx, revokeRefreshToken, token)
+	_, err := q.db.Exec(ctx, revokeRefreshToken, token)
 	return err
 }
 
@@ -87,15 +87,15 @@ returning token, created_at, updated_at, user_id, expires_at, revoked_at
 
 type SaveRefreshTokenParams struct {
 	Token     string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	CreatedAt pgtype.Timestamp
+	UpdatedAt pgtype.Timestamp
 	UserID    int32
-	RevokedAt sql.NullTime
-	ExpiresAt sql.NullTime
+	RevokedAt pgtype.Timestamp
+	ExpiresAt pgtype.Timestamp
 }
 
 func (q *Queries) SaveRefreshToken(ctx context.Context, arg SaveRefreshTokenParams) (RefreshToken, error) {
-	row := q.db.QueryRowContext(ctx, saveRefreshToken,
+	row := q.db.QueryRow(ctx, saveRefreshToken,
 		arg.Token,
 		arg.CreatedAt,
 		arg.UpdatedAt,

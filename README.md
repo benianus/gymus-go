@@ -93,11 +93,11 @@ Every sale should be registered by the employee who is responsible for selling i
 - [x] Get all members
 - [x] Get member card
 - [x] Get Recent Checks In Members
-- [ ] Register Memberships
-- [ ] Record attendances
-- [ ] Renew memberships
-- [ ] Update Member
-- [ ] Delete Member
+- [x] Register Memberships
+- [x] Record attendances
+- [x] Renew memberships
+- [x] Update Member
+- [x] Delete Member
 
 ### Sessions:
 
@@ -148,11 +148,11 @@ Every sale should be registered by the employee who is responsible for selling i
 
 1. [ ] HTTPS
 2. [ ] CORS
-3. [ ] JWT authentication
+3. [x] JWT authentication
 4. [ ] Role-based authorization
-5. [ ] Ownership access policies
-6. [ ] Refresh token & logout
+5. [x] Ownership access policies
+6. [x] Refresh token & logout
 7. [ ] Rate limiting
-8. [ ] Logging & Auditing
+8. [x] Logging & Auditing
 
 #### Testing:

@@ -44,35 +44,35 @@ from sales
 where made_by = $1
 and extract(month from current_date) = extract(month from created_at);
 
--- name: GetTotalSessions :one
+-- name: GetTotalSessionsSales :one
 select count(id) as sessions_result
 from sessions
 where created_by = $1;
 
--- name: GetMonthlySessions :one
+-- name: GetMonthlySessionsSales :one
 select count(id) as sessions_result
 from sessions
 where created_by = $1
 and extract(month from current_date) = extract(month from created_at);
 
--- name: GetTotalMemberships :one
+-- name: GetTotalMembershipsSales :one
 select count(id) as memberships_result
 from memberships
 where created_by = $1;
 
--- name: GetMonthlyMemberships :one
+-- name: GetMonthlyMembershipsSales :one
 select count(id) as memberships_result
 from memberships
 where created_by = $1
 and extract(month from current_date) = extract(month from created_at);
 
--- name: GetTotalActiveMemberships :one
+-- name: GetTotalActiveMembershipsSales :one
 select count(id) as memberships_result
 from memberships
 where created_by = $1
 and end_date > current_date;
 
--- name: GetMonthlyActiveMemberships :one
+-- name: GetMonthlyActiveMembershipsSales :one
 select count(id) as memberships_result
 from memberships
 where created_by = $1

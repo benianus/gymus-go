@@ -43,7 +43,7 @@ func DownloadFileHandler(w http.ResponseWriter, r *http.Request) {
 
 func DeleteFileHandler(w http.ResponseWriter, r *http.Request) {
 	fileName := r.PathValue("filename")
-	if err := DeleteFile(fileName); err != nil {
+	if err := DeleteFile(&fileName); err != nil {
 		log.Println(err)
 		ResponseWithError(w, http.StatusBadRequest, dtos.ErrorResponseDto[string]{
 			Message: err.Error(),
@@ -54,23 +54,26 @@ func DeleteFileHandler(w http.ResponseWriter, r *http.Request) {
 	ResponseWithJson(w, http.StatusOK, "file deleted successfully!")
 }
 
-func UploadFile(r *http.Request, key string) (string, error) {
+func UploadFile(r *http.Request, key string) (*string, error) {
 	/*
 	 *
 	 */
 	file, header, err := r.FormFile(key)
 	if err != nil {
 		log.Println(err)
-		return "", err
+		return nil, err
 	}
 	defer file.Close()
 
+	if file == nil {
+		return nil, nil
+	}
 	/*
 	 * check if the extension allowed
 	 */
 	extension := GetFileExtension(header.Filename)
 	if !slices.Contains([]string{"png", "jpeg", "jpg"}, extension) {
-		return "", err
+		return nil, err
 	}
 
 	/*
@@ -79,7 +82,7 @@ func UploadFile(r *http.Request, key string) (string, error) {
 	tempfile, err := os.CreateTemp("./uploads", "image-*."+extension)
 	if err != nil {
 		log.Println(err)
-		return "", err
+		return nil, err
 	}
 	defer tempfile.Close()
 
@@ -90,20 +93,20 @@ func UploadFile(r *http.Request, key string) (string, error) {
 	bytes, err := io.ReadAll(file)
 	if err != nil {
 		log.Println(err)
-		return "", err
+		return nil, err
 	}
 
 	_, err = tempfile.Write(bytes)
 	if err != nil {
 		log.Println(err)
-		return "", err
+		return nil, err
 	}
 
 	return GetFileName(tempfile.Name()), nil
 }
 
-func GetFileName(filePath string) string {
-	return strings.Split(filePath, "/")[2]
+func GetFileName(filePath string) *string {
+	return &strings.Split(filePath, "/")[2]
 }
 
 func ChangeFileName(extension string) string {
@@ -115,19 +118,22 @@ func GetFileExtension(fileName string) string {
 	return strings.Split(fileName, ".")[1]
 }
 
-func DeleteFile(fileName string) error {
-	if err := os.Remove("./uploads/" + fileName); err != nil {
+func DeleteFile(fileName *string) error {
+	if fileName == nil {
+		return nil
+	}
+	if err := os.Remove("./uploads/" + *fileName); err != nil {
 		return err
 	}
 	return nil
 }
 
-func DeleteFiles(files map[string]string) error {
+func DeleteFiles(files map[string]*string) error {
 	if len(files) == 0 {
 		return nil
 	}
 	for _, value := range files {
-		if len(value) == 0 {
+		if len(*value) == 0 {
 			continue
 		}
 
@@ -139,7 +145,7 @@ func DeleteFiles(files map[string]string) error {
 	return nil
 }
 
-func UploadFiles(r *http.Request) (map[string]string, error) {
+func UploadFiles(r *http.Request) (map[string]*string, error) {
 	birthCertificate, err := UploadFile(r, BIRTH_CERTIFICATE)
 	if err != nil {
 		return nil, err
@@ -160,7 +166,7 @@ func UploadFiles(r *http.Request) (map[string]string, error) {
 		return nil, err
 	}
 
-	return map[string]string{
+	return map[string]*string{
 		BIRTH_CERTIFICATE:      birthCertificate,
 		MEDICAL_CERTIFICATE:    medicalCertificate,
 		PERSONAL_PHOTO:         personalPhoto,

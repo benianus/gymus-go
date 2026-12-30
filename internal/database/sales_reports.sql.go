@@ -9,7 +9,7 @@ import (
 	"context"
 )
 
-const getMonthlyActiveMemberships = `-- name: GetMonthlyActiveMemberships :one
+const getMonthlyActiveMembershipsSales = `-- name: GetMonthlyActiveMembershipsSales :one
 select count(id) as memberships_result
 from memberships
 where created_by = $1
@@ -17,22 +17,22 @@ and end_date > current_date
     and extract(month from current_date) = extract(month from created_at)
 `
 
-func (q *Queries) GetMonthlyActiveMemberships(ctx context.Context, createdBy int32) (int64, error) {
-	row := q.db.QueryRowContext(ctx, getMonthlyActiveMemberships, createdBy)
+func (q *Queries) GetMonthlyActiveMembershipsSales(ctx context.Context, createdBy int32) (int64, error) {
+	row := q.db.QueryRow(ctx, getMonthlyActiveMembershipsSales, createdBy)
 	var memberships_result int64
 	err := row.Scan(&memberships_result)
 	return memberships_result, err
 }
 
-const getMonthlyMemberships = `-- name: GetMonthlyMemberships :one
+const getMonthlyMembershipsSales = `-- name: GetMonthlyMembershipsSales :one
 select count(id) as memberships_result
 from memberships
 where created_by = $1
 and extract(month from current_date) = extract(month from created_at)
 `
 
-func (q *Queries) GetMonthlyMemberships(ctx context.Context, createdBy int32) (int64, error) {
-	row := q.db.QueryRowContext(ctx, getMonthlyMemberships, createdBy)
+func (q *Queries) GetMonthlyMembershipsSales(ctx context.Context, createdBy int32) (int64, error) {
+	row := q.db.QueryRow(ctx, getMonthlyMembershipsSales, createdBy)
 	var memberships_result int64
 	err := row.Scan(&memberships_result)
 	return memberships_result, err
@@ -59,21 +59,21 @@ from memberships_monthly_sales,
 `
 
 func (q *Queries) GetMonthlySales(ctx context.Context, createdBy int32) (int32, error) {
-	row := q.db.QueryRowContext(ctx, getMonthlySales, createdBy)
+	row := q.db.QueryRow(ctx, getMonthlySales, createdBy)
 	var total_sales int32
 	err := row.Scan(&total_sales)
 	return total_sales, err
 }
 
-const getMonthlySessions = `-- name: GetMonthlySessions :one
+const getMonthlySessionsSales = `-- name: GetMonthlySessionsSales :one
 select count(id) as sessions_result
 from sessions
 where created_by = $1
 and extract(month from current_date) = extract(month from created_at)
 `
 
-func (q *Queries) GetMonthlySessions(ctx context.Context, createdBy int32) (int64, error) {
-	row := q.db.QueryRowContext(ctx, getMonthlySessions, createdBy)
+func (q *Queries) GetMonthlySessionsSales(ctx context.Context, createdBy int32) (int64, error) {
+	row := q.db.QueryRow(ctx, getMonthlySessionsSales, createdBy)
 	var sessions_result int64
 	err := row.Scan(&sessions_result)
 	return sessions_result, err
@@ -87,34 +87,34 @@ and extract(month from current_date) = extract(month from created_at)
 `
 
 func (q *Queries) GetMonthlyStoreSales(ctx context.Context, madeBy int32) (int64, error) {
-	row := q.db.QueryRowContext(ctx, getMonthlyStoreSales, madeBy)
+	row := q.db.QueryRow(ctx, getMonthlyStoreSales, madeBy)
 	var store_result int64
 	err := row.Scan(&store_result)
 	return store_result, err
 }
 
-const getTotalActiveMemberships = `-- name: GetTotalActiveMemberships :one
+const getTotalActiveMembershipsSales = `-- name: GetTotalActiveMembershipsSales :one
 select count(id) as memberships_result
 from memberships
 where created_by = $1
 and end_date > current_date
 `
 
-func (q *Queries) GetTotalActiveMemberships(ctx context.Context, createdBy int32) (int64, error) {
-	row := q.db.QueryRowContext(ctx, getTotalActiveMemberships, createdBy)
+func (q *Queries) GetTotalActiveMembershipsSales(ctx context.Context, createdBy int32) (int64, error) {
+	row := q.db.QueryRow(ctx, getTotalActiveMembershipsSales, createdBy)
 	var memberships_result int64
 	err := row.Scan(&memberships_result)
 	return memberships_result, err
 }
 
-const getTotalMemberships = `-- name: GetTotalMemberships :one
+const getTotalMembershipsSales = `-- name: GetTotalMembershipsSales :one
 select count(id) as memberships_result
 from memberships
 where created_by = $1
 `
 
-func (q *Queries) GetTotalMemberships(ctx context.Context, createdBy int32) (int64, error) {
-	row := q.db.QueryRowContext(ctx, getTotalMemberships, createdBy)
+func (q *Queries) GetTotalMembershipsSales(ctx context.Context, createdBy int32) (int64, error) {
+	row := q.db.QueryRow(ctx, getTotalMembershipsSales, createdBy)
 	var memberships_result int64
 	err := row.Scan(&memberships_result)
 	return memberships_result, err
@@ -138,20 +138,20 @@ from memberships_total_sales,
 `
 
 func (q *Queries) GetTotalSales(ctx context.Context, createdBy int32) (int32, error) {
-	row := q.db.QueryRowContext(ctx, getTotalSales, createdBy)
+	row := q.db.QueryRow(ctx, getTotalSales, createdBy)
 	var total_sales int32
 	err := row.Scan(&total_sales)
 	return total_sales, err
 }
 
-const getTotalSessions = `-- name: GetTotalSessions :one
+const getTotalSessionsSales = `-- name: GetTotalSessionsSales :one
 select count(id) as sessions_result
 from sessions
 where created_by = $1
 `
 
-func (q *Queries) GetTotalSessions(ctx context.Context, createdBy int32) (int64, error) {
-	row := q.db.QueryRowContext(ctx, getTotalSessions, createdBy)
+func (q *Queries) GetTotalSessionsSales(ctx context.Context, createdBy int32) (int64, error) {
+	row := q.db.QueryRow(ctx, getTotalSessionsSales, createdBy)
 	var sessions_result int64
 	err := row.Scan(&sessions_result)
 	return sessions_result, err
@@ -164,7 +164,7 @@ where made_by = $1
 `
 
 func (q *Queries) GetTotalStoreSales(ctx context.Context, madeBy int32) (int64, error) {
-	row := q.db.QueryRowContext(ctx, getTotalStoreSales, madeBy)
+	row := q.db.QueryRow(ctx, getTotalStoreSales, madeBy)
 	var store_result int64
 	err := row.Scan(&store_result)
 	return store_result, err

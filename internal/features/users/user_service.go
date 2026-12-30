@@ -2,7 +2,6 @@ package users
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"time"
 
@@ -10,6 +9,7 @@ import (
 	"github.com/benianus/gymus-go/internal/config"
 	"github.com/benianus/gymus-go/internal/database"
 	"github.com/benianus/gymus-go/internal/helpers"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type IAuthService interface {
@@ -63,14 +63,27 @@ func (s *AuthService) login(req LoginRequestDto, ctx context.Context) (*AuthResp
 
 	// save refresh token
 	savedRefToken, err := s.cfg.Queries.SaveRefreshToken(ctx, database.SaveRefreshTokenParams{
-		Token:     refreshToken,
-		CreatedAt: time.Now(),
-		UpdatedAt: time.Now(),
-		UserID:    user.ID,
-		RevokedAt: sql.NullTime{},
-		ExpiresAt: sql.NullTime{
-			Time:  time.Now().Add(time.Hour * 24 * 7),
-			Valid: true,
+		Token: refreshToken,
+		CreatedAt: pgtype.Timestamp{
+			Time:             time.Now(),
+			InfinityModifier: 0,
+			Valid:            true,
+		},
+		UpdatedAt: pgtype.Timestamp{
+			Time:             time.Now(),
+			InfinityModifier: 0,
+			Valid:            true,
+		},
+		UserID: user.ID,
+		RevokedAt: pgtype.Timestamp{
+			Time:             time.Time{},
+			InfinityModifier: 0,
+			Valid:            false,
+		},
+		ExpiresAt: pgtype.Timestamp{
+			Time:             time.Now().Add(time.Hour * 24 * 7),
+			InfinityModifier: 0,
+			Valid:            isValid,
 		},
 	})
 	if err != nil {
@@ -98,11 +111,19 @@ func (s *AuthService) register(registerRequestDto RegisterRequestDto, ctx contex
 	}
 
 	savedUser, err := queries.CreateUser(ctx, database.CreateUserParams{
-		Username:  registerRequestDto.Username,
-		Password:  hasehdPassword,
-		Role:      helpers.OWNER,
-		CreatedAt: time.Now(),
-		UpdatedAt: time.Now(),
+		Username: registerRequestDto.Username,
+		Password: hasehdPassword,
+		Role:     helpers.OWNER,
+		CreatedAt: pgtype.Timestamp{
+			Time:             time.Now(),
+			InfinityModifier: 0,
+			Valid:            true,
+		},
+		UpdatedAt: pgtype.Timestamp{
+			Time:             time.Now(),
+			InfinityModifier: 0,
+			Valid:            true,
+		},
 	})
 	if err != nil {
 		return nil, err
@@ -119,15 +140,28 @@ func (s *AuthService) register(registerRequestDto RegisterRequestDto, ctx contex
 	}
 
 	refToken, err := queries.SaveRefreshToken(ctx, database.SaveRefreshTokenParams{
-		Token:     refreshToken,
-		CreatedAt: time.Now(),
-		UpdatedAt: time.Now(),
-		UserID:    savedUser.ID,
-		ExpiresAt: sql.NullTime{
-			Time:  time.Now(),
-			Valid: true,
+		Token: refreshToken,
+		CreatedAt: pgtype.Timestamp{
+			Time:             time.Now(),
+			InfinityModifier: 0,
+			Valid:            true,
 		},
-		RevokedAt: sql.NullTime{},
+		UpdatedAt: pgtype.Timestamp{
+			Time:             time.Now(),
+			InfinityModifier: 0,
+			Valid:            true,
+		},
+		UserID: savedUser.ID,
+		ExpiresAt: pgtype.Timestamp{
+			Time:             time.Now(),
+			InfinityModifier: 0,
+			Valid:            true,
+		},
+		RevokedAt: pgtype.Timestamp{
+			Time:             time.Time{},
+			InfinityModifier: 0,
+			Valid:            false,
+		},
 	})
 	if err != nil {
 		return nil, err

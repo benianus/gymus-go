@@ -7,15 +7,16 @@ package database
 
 import (
 	"context"
-	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createSession = `-- name: CreateSession :exec
-insert into sessions (full_name, session_type_id, created_by) 
-values ($1, 
+insert into sessions (full_name, session_type_id, created_by)
+values ($1,
         (select session_types.id
             from session_types
-            where name = $2), 
+            where name = $2),
         $3)
 `
 
@@ -26,7 +27,7 @@ type CreateSessionParams struct {
 }
 
 func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) error {
-	_, err := q.db.ExecContext(ctx, createSession, arg.FullName, arg.Name, arg.CreatedBy)
+	_, err := q.db.Exec(ctx, createSession, arg.FullName, arg.Name, arg.CreatedBy)
 	return err
 }
 
@@ -34,8 +35,9 @@ const getAllSessions = `-- name: GetAllSessions :many
 select
     s.id ,
     s.full_name ,
-    st.name as session_type_name ,
+    st.name as session_type ,
     s.created_at ,
+    s.updated_at,
     count(s.id) over() as total_items
 from sessions s
 join session_types st
@@ -52,15 +54,16 @@ type GetAllSessionsParams struct {
 }
 
 type GetAllSessionsRow struct {
-	ID              int32
-	FullName        string
-	SessionTypeName string
-	CreatedAt       time.Time
-	TotalItems      int64
+	ID          int32
+	FullName    string
+	SessionType string
+	CreatedAt   pgtype.Timestamp
+	UpdatedAt   pgtype.Timestamp
+	TotalItems  int64
 }
 
 func (q *Queries) GetAllSessions(ctx context.Context, arg GetAllSessionsParams) ([]GetAllSessionsRow, error) {
-	rows, err := q.db.QueryContext(ctx, getAllSessions, arg.CreatedBy, arg.Limit, arg.Offset)
+	rows, err := q.db.Query(ctx, getAllSessions, arg.CreatedBy, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -71,16 +74,14 @@ func (q *Queries) GetAllSessions(ctx context.Context, arg GetAllSessionsParams) 
 		if err := rows.Scan(
 			&i.ID,
 			&i.FullName,
-			&i.SessionTypeName,
+			&i.SessionType,
 			&i.CreatedAt,
+			&i.UpdatedAt,
 			&i.TotalItems,
 		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

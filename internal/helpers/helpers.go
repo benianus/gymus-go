@@ -4,6 +4,7 @@ import (
 	"encoding/json/v2"
 	"log"
 	"log/slog"
+	"math"
 	"mime/multipart"
 	"net/http"
 	"net/url"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/benianus/gymus-go/internal/auth"
+	"github.com/benianus/gymus-go/internal/database"
 	"github.com/benianus/gymus-go/internal/dtos"
 )
 
@@ -55,19 +57,22 @@ func GetActiveUserId(r *http.Header, secretKey string) (*int, error) {
 	return userId, nil
 }
 
-func PageRequest(values url.Values) (int, int, error) {
-	page, err := strconv.Atoi(values.Get("page"))
+/*
+ * parse the url query and return (limit, offset & error) in order
+ */
+func PageRequest(values url.Values) (page int, limit int, offset int, err error) {
+	page, err = strconv.Atoi(values.Get("page"))
 	if err != nil {
-		return 0, 0, err
+		return 0, 0, 0, err
 	}
 
-	pageSize, err := strconv.Atoi(values.Get("limit"))
+	limit, err = strconv.Atoi(values.Get("limit"))
 	if err != nil {
-		return 0, 0, err
+		return 0, 0, 0, err
 	}
 
-	offset := (page - 1) * pageSize
-	return pageSize, offset, nil
+	offset = (page - 1) * limit
+	return page, limit, offset, nil
 }
 
 func ParseDate(date string) (time.Time, error) {
@@ -81,7 +86,7 @@ func ParseDate(date string) (time.Time, error) {
 func ParseMultiPartFormRequest(
 	w http.ResponseWriter,
 	r *http.Request,
-) (map[string][]*multipart.FileHeader, map[string][]string, error) {
+) (files map[string][]*multipart.FileHeader, values map[string][]string, err error) {
 	http.MaxBytesReader(w, r.Body, MAX_BYTES)
 	if err := r.ParseMultipartForm(MAX_MEMORY); err != nil {
 		slog.Error(err.Error())
@@ -92,4 +97,36 @@ func ParseMultiPartFormRequest(
 	}
 
 	return r.MultipartForm.File, r.MultipartForm.Value, nil
+}
+
+func ToPagedResponse[T any](data T, totalItems int64, page int, limit int) dtos.PagedResponse[T] {
+	totalPages := int(math.Ceil(float64(totalItems) / float64(limit)))
+	hasNext := page < totalPages
+	hasPrevious := page > 1
+	return dtos.PagedResponse[T]{
+		Content:     data,
+		PageNumber:  page,
+		PageSize:    limit,
+		TotalPages:  totalPages,
+		TotalItems:  totalItems,
+		HasNext:     hasNext,
+		HasPrevious: hasPrevious,
+	}
+}
+
+func GetTotalItems(data any) int64 {
+	switch v := data.(type) {
+	case []database.GetAllMembersRow:
+		if len(v) == 0 {
+			return 0
+		}
+		return v[0].TotalItems
+	case []database.GetAllSessionsRow:
+		if len(v) == 0 {
+			return 0
+		}
+		return v[0].TotalItems
+	default:
+		return 0
+	}
 }

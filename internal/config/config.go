@@ -1,18 +1,19 @@
 package config
 
 import (
-	"database/sql"
+	"context"
 	"os"
 
 	"github.com/benianus/gymus-go/internal/database"
+	"github.com/jackc/pgx/v5"
 	"github.com/joho/godotenv"
 )
 
 type ApiConfig struct {
-	Db      *sql.DB
+	Db      *pgx.Conn
 	Queries database.Queries
 	EnvVar  EnvironmentVariables
-	UserId  *int
+	UserId  int
 }
 
 type EnvironmentVariables struct {
@@ -49,8 +50,8 @@ func (cfg *ApiConfig) LoadEnvVariables() error {
 	return nil
 }
 
-func (cfg *ApiConfig) LoadDatabase() (*sql.DB, error) {
-	db, err := sql.Open("pgx", cfg.EnvVar.DbUrl)
+func (cfg *ApiConfig) LoadDatabase() (*pgx.Conn, error) {
+	db, err := pgx.Connect(context.Background(), cfg.EnvVar.DbUrl)
 
 	if err != nil {
 		return nil, err

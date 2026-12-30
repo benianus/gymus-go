@@ -6,11 +6,11 @@ import (
 )
 
 type CreateProductRequestDto struct {
-	ProductName        string         `json:"product_name"`
-	ProductImage       multipart.File `json:"product_image"`
-	ProductDescription string         `json:"product_description"`
-	Quantity           int            `json:"quantity"`
-	Price              int64          `json:"price"`
+	ProductName        string               `form:"product_name" validate:"required,min=3,max=255"`
+	ProductImage       multipart.FileHeader `form:"product_image" validate:"required"`
+	ProductDescription string               `form:"product_description" validate:"required,min=10"`
+	Quantity           int                  `form:"quantity" validate:"required"`
+	Price              int64                `form:"price" validate:"required"`
 }
 
 type RegisterSaleRequestDto struct {
@@ -19,11 +19,11 @@ type RegisterSaleRequestDto struct {
 }
 
 type UpdateProductRequestDto struct {
-	ProductName        string         `json:"product_name"`
-	ProductImage       multipart.File `json:"product_image"`
-	ProductDescription string         `json:"product_description"`
-	Quantity           int            `json:"quantity"`
-	Price              int64          `json:"price"`
+	ProductName        string               `form:"product_name"`
+	ProductImage       multipart.FileHeader `form:"product_image"`
+	ProductDescription string               `form:"product_description"`
+	Quantity           int                  `form:"quantity"`
+	Price              int64                `form:"price"`
 }
 
 type ProductResponseDto struct {

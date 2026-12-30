@@ -7,7 +7,8 @@ package database
 
 import (
 	"context"
-	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createProduct = `-- name: CreateProduct :exec
@@ -22,16 +23,16 @@ returning id
 type CreateProductParams struct {
 	ProductName        string
 	Quantity           int32
-	Price              string
+	Price              pgtype.Numeric
 	AddedBy            int32
 	ProductImage       string
 	ProductDescription string
-	CreatedAt          time.Time
-	UpdatedAt          time.Time
+	CreatedAt          pgtype.Timestamp
+	UpdatedAt          pgtype.Timestamp
 }
 
 func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) error {
-	_, err := q.db.ExecContext(ctx, createProduct,
+	_, err := q.db.Exec(ctx, createProduct,
 		arg.ProductName,
 		arg.Quantity,
 		arg.Price,
@@ -55,14 +56,14 @@ returning id
 type CreateSaleParams struct {
 	ProductID  int32
 	Quantity   int32
-	TotalPrice string
+	TotalPrice pgtype.Numeric
 	MadeBy     int32
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
+	CreatedAt  pgtype.Timestamp
+	UpdatedAt  pgtype.Timestamp
 }
 
 func (q *Queries) CreateSale(ctx context.Context, arg CreateSaleParams) error {
-	_, err := q.db.ExecContext(ctx, createSale,
+	_, err := q.db.Exec(ctx, createSale,
 		arg.ProductID,
 		arg.Quantity,
 		arg.TotalPrice,
@@ -84,7 +85,7 @@ type DeleteProductParams struct {
 }
 
 func (q *Queries) DeleteProduct(ctx context.Context, arg DeleteProductParams) error {
-	_, err := q.db.ExecContext(ctx, deleteProduct, arg.ID, arg.AddedBy)
+	_, err := q.db.Exec(ctx, deleteProduct, arg.ID, arg.AddedBy)
 	return err
 }
 
@@ -119,15 +120,15 @@ type GetAllProductsRow struct {
 	ProductDescription string
 	ProductImage       string
 	Quantity           int32
-	Price              string
+	Price              pgtype.Numeric
 	AddedBy            int32
-	CreatedAt          time.Time
-	UpdatedAt          time.Time
+	CreatedAt          pgtype.Timestamp
+	UpdatedAt          pgtype.Timestamp
 	TotalItems         int64
 }
 
 func (q *Queries) GetAllProducts(ctx context.Context, arg GetAllProductsParams) ([]GetAllProductsRow, error) {
-	rows, err := q.db.QueryContext(ctx, getAllProducts, arg.AddedBy, arg.Limit, arg.Offset)
+	rows, err := q.db.Query(ctx, getAllProducts, arg.AddedBy, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -150,9 +151,6 @@ func (q *Queries) GetAllProducts(ctx context.Context, arg GetAllProductsParams) 
 			return nil, err
 		}
 		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -186,14 +184,14 @@ type GetProductByIdRow struct {
 	ProductImage       string
 	ProductDescription string
 	Quantity           int32
-	Price              string
+	Price              pgtype.Numeric
 	AddedBy            int32
-	CreatedAt          time.Time
-	UpdatedAt          time.Time
+	CreatedAt          pgtype.Timestamp
+	UpdatedAt          pgtype.Timestamp
 }
 
 func (q *Queries) GetProductById(ctx context.Context, arg GetProductByIdParams) (GetProductByIdRow, error) {
-	row := q.db.QueryRowContext(ctx, getProductById, arg.ID, arg.UserId)
+	row := q.db.QueryRow(ctx, getProductById, arg.ID, arg.UserId)
 	var i GetProductByIdRow
 	err := row.Scan(
 		&i.ID,
@@ -209,32 +207,52 @@ func (q *Queries) GetProductById(ctx context.Context, arg GetProductByIdParams) 
 	return i, err
 }
 
+const getProductImage = `-- name: GetProductImage :one
+select product_image 
+from products
+where id = $1 and added_by = $2
+`
+
+type GetProductImageParams struct {
+	ID      int32
+	AddedBy int32
+}
+
+func (q *Queries) GetProductImage(ctx context.Context, arg GetProductImageParams) (string, error) {
+	row := q.db.QueryRow(ctx, getProductImage, arg.ID, arg.AddedBy)
+	var product_image string
+	err := row.Scan(&product_image)
+	return product_image, err
+}
+
 const updateProduct = `-- name: UpdateProduct :exec
 update products set product_name = $1,
 product_description = $2,
 quantity = $3, 
 price = $4, 
 product_image = $5
-where id = $6 and added_by = $6
+where id = $6 and added_by = $7
 `
 
 type UpdateProductParams struct {
 	ProductName        string
 	ProductDescription string
 	Quantity           int32
-	Price              string
+	Price              pgtype.Numeric
 	ProductImage       string
 	ID                 int32
+	AddedBy            int32
 }
 
 func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) error {
-	_, err := q.db.ExecContext(ctx, updateProduct,
+	_, err := q.db.Exec(ctx, updateProduct,
 		arg.ProductName,
 		arg.ProductDescription,
 		arg.Quantity,
 		arg.Price,
 		arg.ProductImage,
 		arg.ID,
+		arg.AddedBy,
 	)
 	return err
 }

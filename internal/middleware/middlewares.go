@@ -64,7 +64,7 @@ func (m *Middleware) AuthenticationMiddleware(next http.Handler) http.Handler {
 			return
 		}
 		// store the user id in the application
-		m.cfg.UserId = userId
+		m.cfg.UserId = *userId
 
 		next.ServeHTTP(w, r)
 	})
@@ -73,5 +73,6 @@ func (m *Middleware) AuthenticationMiddleware(next http.Handler) http.Handler {
 func (m *Middleware) AutorizationMiddleware(next http.Handler, role ...string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 
+		next.ServeHTTP(w, r)
 	})
 }

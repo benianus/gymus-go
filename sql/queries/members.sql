@@ -34,12 +34,12 @@ select  mc.id as member_card_id,
         from  member_attendances ma
         where ma.member_id = $1
         order by ma.checked_date desc
-        limit 1)::text as checked_date,
+        limit 1) as checked_date,
         (select mr.renewed_date
         from membership_renewals mr
         where mr.member_id = $1
         order by mr.renewed_date desc
-        limit 1)::text as last_renewal
+        limit 1) as last_renewal
 from members m
 join members_cards mc on mc.member_id = m.id
 join memberships ms on ms.member_id = m.id
@@ -135,7 +135,7 @@ select ma.checked_date as checked_date
 from  member_attendances ma
 where ma.member_id = $1 and ma.created_by = $2
 order by ma.checked_date desc
-limit 1;
+limit 1 ;
 
 -- name: GetMemberLastRenewalDate :one
 select mr.renewed_date as last_renewal
