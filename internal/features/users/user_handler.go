@@ -3,6 +3,7 @@ package users
 import (
 	"encoding/json/v2"
 	"log"
+	"log/slog"
 	"net/http"
 
 	"github.com/benianus/gymus-go/internal/dtos"
@@ -23,7 +24,6 @@ func NewAuthHandler(s *AuthService, v *validator.Validate) *AuthHandler {
 }
 
 func (h *AuthHandler) handlerLogin(w http.ResponseWriter, r *http.Request) {
-
 	// decode the request body to go object
 	var reqDto LoginRequestDto
 	if err := json.UnmarshalRead(r.Body, &reqDto); err != nil {
@@ -55,6 +55,11 @@ func (h *AuthHandler) handlerLogin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// return json response to the client
+	slog.Info(
+		"login request succeed!",
+		"user", authRes.Username,
+		"host", r.Host,
+	)
 	helpers.ResponseWithJson(w, http.StatusOK, authRes)
 }
 

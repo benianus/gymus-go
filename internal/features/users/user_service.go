@@ -94,7 +94,7 @@ func (s *AuthService) login(req LoginRequestDto, ctx context.Context) (*AuthResp
 	return &AuthResponseDto{
 		Username:     user.Username,
 		Role:         user.Role,
-		ExpiresIn:    savedRefToken.ExpiresAt.Time,
+		ExpiresIn:    savedRefToken.ExpiresAt.Time.UnixMilli(),
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
 	}, nil
@@ -170,7 +170,7 @@ func (s *AuthService) register(registerRequestDto RegisterRequestDto, ctx contex
 	return &AuthResponseDto{
 		Username:     savedUser.Username,
 		Role:         savedUser.Role,
-		ExpiresIn:    refToken.ExpiresAt.Time,
+		ExpiresIn:    refToken.ExpiresAt.Time.UnixMilli(),
 		AccessToken:  accessToken,
 		RefreshToken: refToken.Token,
 	}, nil

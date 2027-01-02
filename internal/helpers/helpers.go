@@ -20,7 +20,7 @@ func ResponseWithJson[T any](w http.ResponseWriter, code int, payload T) {
 	succesRes := dtos.Success[T]{
 		Data: payload,
 	}
-	w.Header().Set("Contnet-type", "application/json")
+	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	if err := json.MarshalWrite(w, &succesRes); err != nil {
 		log.Println(err)

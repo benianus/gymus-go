@@ -101,46 +101,46 @@ Every sale should be registered by the employee who is responsible for selling i
 
 ### Sessions:
 
-- [ ] Get all sessions
-- [ ] Register a session
+- [x] Get all sessions
+- [x] Register a session
 
 ### Store:
 
-- [ ] Get all products
-- [ ] Get product
-- [ ] Add new product
-- [ ] Register new sale
-- [ ] Update product
-- [ ] Delete product
+- [x] Get all products
+- [x] Get product
+- [x] Add new product
+- [x] Register new sale
+- [x] Update product
+- [x] Delete product
 
 ### Reports:
 
 #### Sales:
 
-1. [ ] Total sales (memberships, sessions & store)
-2. [ ] Monthly sales (memberships, sessions & store)
-3. [ ] Total store sales
-4. [ ] Monthly store sales
-5. [ ] Total sessions sales
-6. [ ] Monthly sessions sales
-7. [ ] Total memberships sales
-8. [ ] Total active memberships sales
-9. [ ] Monthly memberships sales
-10. [ ] Monthly active memberships sales
+1. [x] Total sales (memberships, sessions & store)
+2. [x] Monthly sales (memberships, sessions & store)
+3. [x] Total store sales
+4. [x] Monthly store sales
+5. [x] Total sessions sales
+6. [x] Monthly sessions sales
+7. [x] Total memberships sales
+8. [x] Total active memberships sales
+9. [x] Monthly memberships sales
+10. [x] Monthly active memberships sales
 
 #### Revenue:
 
-1. [ ] Total revenue (memberships, sessions & store)
-2. [ ] Monthly revenue (memberships, sessions & store)
-3. [ ] Total store revenue
-4. [ ] Monthly store revenue
-5. [ ] Total sessions revenue
-6. [ ] Monthly sessions revenue
-7. [ ] Total memberships revenue
-8. [ ] Monthly memberships revenue
-9. [ ] Total active memberships revenue
-10. [ ] Monthly active memberships revenue
-11. [ ] Today's revenue
+1. [x] Total revenue (memberships, sessions & store)
+2. [x] Monthly revenue (memberships, sessions & store)
+3. [x] Total store revenue
+4. [x] Monthly store revenue
+5. [x] Total sessions revenue
+6. [x] Monthly sessions revenue
+7. [x] Total memberships revenue
+8. [x] Monthly memberships revenue
+9. [x] Total active memberships revenue
+10. [x] Monthly active memberships revenue
+11. [x] Today's revenue
 
 ## Non-Functional Requirements:
 
@@ -156,3 +156,9 @@ Every sale should be registered by the employee who is responsible for selling i
 8. [x] Logging & Auditing
 
 #### Testing:
+
+1. [ ] Unit Testing
+2. [ ] Integration Testing
+3. [ ] End-2-End Testing
+4. [ ] Performance Testing
+

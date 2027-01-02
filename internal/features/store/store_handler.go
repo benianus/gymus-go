@@ -115,7 +115,6 @@ func (h *StoreHandler) GetProduct(w http.ResponseWriter, r *http.Request) {
 		CreatedAt:          product.CreatedAt.Time,
 		UpdatedAt:          product.UpdatedAt.Time,
 	}
-
 	slog.Info("get product by id request succeed!", "user id", h.service.cfg.UserId)
 	helpers.ResponseWithJson(w, http.StatusOK, productDto)
 }
